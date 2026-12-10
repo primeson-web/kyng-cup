@@ -43,10 +43,11 @@ export type TournamentSetup = {
 export function buildTournamentSetup(input: TournamentSetup) {
   const { name, slug, fallbackSlug, location, date, endDate, sport, status, format, pairs, groups, qualifiers } = input;
   const summaries = groupSummary(pairs, groups);
-  const playoffCount = format === "knockout" ? pairs.length : summaries.reduce((total, group) => total + (qualifiers[group.code] ?? 2), 0);
+  const playoffCount = format === "knockout" || format === "placement" ? pairs.length : summaries.reduce((total, group) => total + (qualifiers[group.code] ?? 2), 0);
   const invalidGroups = format === "group_knockout" && summaries.some((group) => group.size < 2 || (qualifiers[group.code] ?? 2) > group.size);
   if (!name.trim() || !date) throw new Error("Укажите название и дату турнира.");
   if (endDate && endDate < date) throw new Error("Дата завершения не может быть раньше начала.");
+  if (format === "placement" && ![4, 8, 16, 32].includes(pairs.length)) throw new Error("Сетка на все места: нужно 4, 8, 16 или 32 пары.");
   if (invalidGroups || playoffCount < 2) throw new Error("В каждой группе нужно минимум 2 пары. Проверьте число выходящих в плей-офф.");
   if (pairs.some((pair) => Boolean(pair.player_one.trim()) !== Boolean(pair.player_two.trim()))) throw new Error("Укажите обоих игроков пары или оставьте оба имени на потом.");
   const actualSlug = slug || tournamentSlug(name) || fallbackSlug;

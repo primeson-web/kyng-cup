@@ -7,7 +7,7 @@ type Pair = { id: string; name: string; player_one: string; player_two: string; 
 type Play = { one: number; two: number; sets: [number, number, boolean?][] };
 type Match = Omit<GroupMatch, "group_id"> & {
   group_id: string | null;
-  bracket_kind: "playoffs" | "basement" | null;
+  bracket_kind: "playoffs" | "basement" | "placement" | null;
   next_match_id: string | null;
   round: number | null;
   play: Play;
@@ -16,7 +16,7 @@ type Match = Omit<GroupMatch, "group_id"> & {
   entry_two: boolean;
 };
 type Group = TournamentGroup & { members: GroupMember[] };
-type Tournament = { id: string; name: string; sport?: string; status: string };
+type Tournament = { id: string; name: string; sport?: string; status: string; format?: string };
 type Board = {
   tournament?: Tournament;
   tournaments?: Tournament[];
@@ -33,14 +33,21 @@ type Callback = { id: string; from: { id: number }; message?: Message; data?: st
 type Button = [string, Command];
 type Slot = { match_id: string; side: number; version: string };
 const statuses: Record<string,string> = { draft:"Черновик", published:"Опубликован", live:"Идёт", scheduled:"Ожидает старта", completed:"Завершён" };
-const stages: Record<string,string> = { groups:"Группы", playoffs:"Основная сетка", basement:"Короли подвала" };
+const stages: Record<string,string> = { groups:"Группы", playoffs:"Основная сетка", basement:"Короли подвала", placement:"Сетка на места" };
 const pageSize = 8;
 const root: Command = { screen:"list", page:0 };
 const nonce = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), byte=>byte.toString(16).padStart(2,"0")).join("");
 const totals = (sets: Play["sets"]) => sets.reduce<[number,number]>(([a,b],[x,y])=>[a+Number(x>y),b+Number(y>x)],[0,0]);
 const score = (value: number[]) => value.join(":");
 const pairName = (pairs: Pair[], id: string | null) => pairs.find(pair=>pair.id===id)?.name ?? "Ожидается пара";
-const matchTitle = (match: Match, groups: Group[]) =>
+// Placement draw: round r splits the field into blocks of places; the last round decides single places.
+function placementTitle(match: Match, size: number) {
+  const round = match.round ?? 1, rounds = Math.round(Math.log2(size)), block = size / 2 ** (round - 1);
+  const from = Math.floor((match.position - 1) / (block / 2)) * block + 1;
+  return round >= rounds ? (from === 1 ? "Финал" : "Матч за "+from+" место") : "Круг "+round+" · места "+from+"–"+(from+block-1);
+}
+const matchTitle = (match: Match, groups: Group[], size = 16) =>
+  match.bracket_kind === "placement" ? placementTitle(match, size) :
   match.group_id ? "Группа "+(groups.find(group=>group.id===match.group_id)?.code??"")+" · Матч "+match.position
     : match.round===0 ? "Предварительный матч "+match.position : "Раунд "+match.round+" · Матч "+match.position;
 const matchLine = (match: Match,pairs: Pair[]) => pairName(pairs,match.pair_one_id)+" — "+pairName(pairs,match.pair_two_id);
@@ -93,7 +100,9 @@ export function telegramOrganiser(
     const data=previous??await rpc(id,"board",{tournament_id:command.tournament_id});
     if(!data.tournament||!data.pairs||!data.matches||!data.groups)return reply(id,data.error??"Турнир недоступен. Откройте /admin.");
     const {tournament,pairs,matches,groups}=data;
-    const stage=command.stage==="groups"&&tournament && !groups.length?"playoffs":command.stage??"groups";
+    const placement=tournament.format==="placement";
+    const placementSize=matches.filter(m=>m.bracket_kind==="placement"&&m.round===1).length*2||16;
+    const stage=placement?"placement":command.stage==="groups"&&tournament && !groups.length?"playoffs":command.stage??"groups";
     const home:Command={screen:"board",tournament_id:tournament.id,stage};
     const groupBack:Command={...home,screen:command.group_id?"group":"board",group_id:command.group_id};
     const base:Command={...groupBack,match_id:command.match_id};
@@ -102,29 +111,32 @@ export function telegramOrganiser(
     const back:Button[]=[["← К матчам",groupBack]];
     const match=matches.find(item=>item.id===command.match_id);
     const active=tournament.status!=="completed";
-    const describe=(m:Match)=>matchTitle(m,groups)+(m.court?" · "+m.court:"")+" · "+(statuses[m.status]??m.status);
-    const matchButton=(m:Match):Button[]=>[[matchLine(m,pairs)+" · "+(statuses[m.status]??m.status),{...base,screen:"match",match_id:m.id}]];
+    const describe=(m:Match)=>matchTitle(m,groups,placementSize)+(m.court?" · "+m.court:"")+" · "+(statuses[m.status]??m.status);
+    const matchButton=(m:Match):Button[]=>[[(m.bracket_kind==="placement"?placementTitle(m,placementSize)+" · ":"")+matchLine(m,pairs)+" · "+(statuses[m.status]??m.status),{...base,screen:"match",match_id:m.id}]];
     const groupMatches=(group:Group)=>matches.filter(m=>m.group_id===group.id) as GroupMatch[];
     const bracket=matches.filter(m=>!m.group_id&&(m.pair_one_id||m.pair_two_id));
     const done=matches.length>0&&matches.every(m=>m.status==="completed");
     const groupReady=groups.length>0&&matches.some(m=>m.group_id)&&matches.filter(m=>m.group_id).every(m=>m.status==="completed");
     const table=(group:Group)=>calculateStandings(group.members,groupMatches(group));
     if(command.screen==="board"){
-      const rows:Button[][]=[
+      const rows:Button[][]=placement?[]:[
         [["Группы",{...home,stage:"groups"}],["Основная",{...home,stage:"playoffs"}],["Короли подвала",{...home,stage:"basement"}]],
       ];
       if(stage==="groups"){
         const [items,nav]=paginate(groups,command);
         rows.push(...items.map((g):Button[]=>[["Группа "+g.code+" · "+groupMatches(g).filter(m=>m.status==="completed").length+"/"+groupMatches(g).length,{...home,screen:"group",group_id:g.id}]]),nav);
       } else {
-        const [items,nav]=paginate(matches.filter(m=>m.bracket_kind===stage),command);
+        // Placement: show playable matches first (live, then ready to start), finished ones last.
+        const order=(m:Match)=>m.status==="live"?0:m.status==="scheduled"&&m.pair_one_id&&m.pair_two_id?1:m.status==="scheduled"?2:3;
+        const stageMatches=matches.filter(m=>m.bracket_kind===stage);
+        const [items,nav]=paginate(placement?[...stageMatches].sort((a,b)=>order(a)-order(b)||(a.round??0)-(b.round??0)||a.position-b.position):stageMatches,command);
         rows.push(...items.map(matchButton),nav);
-        if(active&&new Set(slots().map(slot=>slot.match_id)).size>=2)rows.push([["Поменять пары местами",{...home,screen:"swapFirst"}]]);
+        if(active&&!placement&&new Set(slots().map(slot=>slot.match_id)).size>=2)rows.push([["Поменять пары местами",{...home,screen:"swapFirst"}]]);
       }
       if(active&&groupReady&&!bracket.length)rows.push([["Посмотреть обе сетки",{...home,screen:"drawReview"}]]);
-      if(active&&done&&bracket.some(m=>m.bracket_kind==="playoffs"&&m.winner_id))rows.push([["Завершить турнир",{...home,screen:"closeReview"}]]);
+      if(active&&done&&bracket.some(m=>(m.bracket_kind==="playoffs"||m.bracket_kind==="placement")&&m.winner_id))rows.push([["Завершить турнир",{...home,screen:"closeReview"}]]);
       rows.push([["Журнал изменений",{...home,screen:"log"}],["← Мои турниры",root]]);
-      const champions=tournament.status==="completed"?bracket.filter(m=>m.winner_id&&!m.next_match_id)
+      const champions=tournament.status==="completed"?bracket.filter(m=>m.winner_id&&!m.next_match_id&&(m.bracket_kind!=="placement"||(m.round===Math.round(Math.log2(placementSize))&&m.position===1)))
         .map(m=>(stages[m.bracket_kind??""]??"Победители")+" · "+pairName(pairs,m.winner_id)).join("\n"):"";
       return show(tournament.name+" · "+(statuses[tournament.status]??tournament.status)+"\n"+(stages[stage]??"Матчи")+
         "\nЗавершено "+matches.filter(m=>m.status==="completed").length+" из "+matches.length+(champions?"\n"+champions:""),rows);
