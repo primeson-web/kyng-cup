@@ -31,8 +31,9 @@ export default function CreateTournament({ userId, onCreated, onClose }: { userI
     saveTournamentDraft(userId, { name, slug, slugEdited, fallbackSlug, location, date, endDate, endDateEdited, sport, status, format, groups, pairs, qualifiers, list, step });
   }, [userId, name, slug, slugEdited, fallbackSlug, location, date, endDate, endDateEdited, sport, status, format, groups, pairs, qualifiers, list, step]);
   const summaries = groupSummary(pairs, groups);
-  const playoffCount = format === "knockout" ? pairs.length : summaries.reduce((total, group) => total + (qualifiers[group.code] ?? 2), 0);
+  const playoffCount = format === "knockout" || format === "placement" ? pairs.length : summaries.reduce((total, group) => total + (qualifiers[group.code] ?? 2), 0);
   const invalidGroups = format === "group_knockout" && summaries.some((group) => group.size < 2 || (qualifiers[group.code] ?? 2) > group.size);
+  const invalidPlacement = format === "placement" && ![4, 8, 16, 32].includes(pairs.length);
   function redistribute(next: SetupPair[], count: number) {
     const actual = Math.max(1, Math.min(count, Math.floor(next.length / 2), 26));
     const balanced = balancePairs(next, actual);
@@ -100,7 +101,7 @@ export default function CreateTournament({ userId, onCreated, onClose }: { userI
         <div className="setup-actions"><label className="admin-field"><span>{t("Number of pairs")}</span><input type="number" min={2} max={64} value={pairs.length} onChange={(event) => { const count = Math.max(2, Math.min(64, Number(event.target.value))); redistribute(Array.from({ length: count }, (_, index) => pairs[index] ?? blankPairs(1)[0]), groups); }} /></label><button type="button" disabled={pairs.length >= 64} onClick={() => redistribute([...pairs, ...blankPairs(1)], groups)}>{t("Add pair")}</button></div>
         <details className="setup-edit-pairs"><summary>{t("Player names")} · {pairs.length}</summary><div className="setup-pair-table">{pairs.map((pair, index) => <div key={index}><b>{index + 1}</b><input aria-label={`${t("Pair name")} ${index + 1}`} value={pair.name} placeholder={t("Pair name")} onChange={(event) => updatePair(index, "name", event.target.value)} /><input aria-label={`${t("Player one")} · ${index + 1}`} value={pair.player_one} placeholder={t("Player one")} onChange={(event) => updatePair(index, "player_one", event.target.value)} /><input aria-label={`${t("Player two")} · ${index + 1}`} value={pair.player_two} placeholder={t("Player two")} onChange={(event) => updatePair(index, "player_two", event.target.value)} /><button type="button" disabled={pairs.length <= 2} aria-label={`${t("Remove pair")} ${index + 1}`} onClick={() => redistribute(pairs.filter((_, row) => row !== index), groups)}>×</button></div>)}</div></details>
       </section>}
-      {step === 2 && <section className="setup-step"><h3>{t("Tournament format")}</h3><div className="admin-form-grid"><label className="admin-field"><span>{t("Format")}</span><select value={format} onChange={(event) => setFormat(event.target.value)}><option value="group_knockout">{t("Groups → playoffs")}</option><option value="knockout">{t("Playoffs only")}</option></select></label>{format === "group_knockout" && <label className="admin-field"><span>{t("Number of groups")}</span><input type="number" min={1} max={Math.min(26, Math.floor(pairs.length / 2))} value={groups} onChange={(event) => redistribute(pairs, Number(event.target.value))} /></label>}</div>
+      {step === 2 && <section className="setup-step"><h3>{t("Tournament format")}</h3><div className="admin-form-grid"><label className="admin-field"><span>{t("Format")}</span><select value={format} onChange={(event) => setFormat(event.target.value)}><option value="group_knockout">{t("Groups → playoffs")}</option><option value="knockout">{t("Playoffs only")}</option><option value="placement">{t("All places (placement draw)")}</option></select></label>{format === "group_knockout" && <label className="admin-field"><span>{t("Number of groups")}</span><input type="number" min={1} max={Math.min(26, Math.floor(pairs.length / 2))} value={groups} onChange={(event) => redistribute(pairs, Number(event.target.value))} /></label>}</div>
         {format === "group_knockout" && <><div className="setup-actions"><button type="button" onClick={() => redistribute(pairs, groups)}>{t("Balance groups")}</button><span>{t("Distribute pairs evenly across the selected groups.")}</span></div><div className="setup-group-grid">{summaries.map((group) => <article className={group.size < 2 ? "is-invalid" : ""} key={group.code}><header><h4>{t("Group")} {group.code}</h4><span>{group.size} {t("Pairs").toLowerCase()} · {group.matches} {t("Matches").toLowerCase()}</span></header><label className="admin-field"><span>{t("Qualifiers")}</span><input type="number" min={0} max={group.size} value={qualifiers[group.code] ?? 2} onChange={(event) => setQualifiers((current) => ({ ...current, [group.code]: Math.max(0, Math.min(group.size, Number(event.target.value))) }))} /></label>{pairs.map((pair, index) => pair.group === group.code ? <div className="setup-group-pair" key={index}><span><strong>{pair.name || (pair.player_one && pair.player_two ? `${pair.player_one} / ${pair.player_two}` : `${t("Pair")} ${String(index + 1).padStart(2, "0")}`)}</strong></span><select aria-label={`${t("Group")} · ${t("Pair")} ${index + 1}`} value={pair.group} onChange={(event) => updatePair(index, "group", event.target.value)}>{summaries.map((target) => <option value={target.code} key={target.code}>{target.code}</option>)}</select></div> : null)}</article>)}</div></>}
       </section>}
       {step === 3 && <section className="setup-step">
@@ -108,7 +109,7 @@ export default function CreateTournament({ userId, onCreated, onClose }: { userI
           <div><dt>{t("Tournament name")}</dt><dd>{name}</dd></div>
           <div><dt>{t("Location")}</dt><dd>{location || "—"}</dd></div>
           <div><dt>{t("Dates")}</dt><dd>{date}{endDate && endDate !== date && <> – {endDate}</>}</dd></div>
-          <div><dt>{t("Format")}</dt><dd>{t(format === "group_knockout" ? "Groups → playoffs" : "Playoffs only")}</dd></div>
+          <div><dt>{t("Format")}</dt><dd>{t(format === "group_knockout" ? "Groups → playoffs" : format === "placement" ? "All places (placement draw)" : "Playoffs only")}</dd></div>
           <div><dt>{t("Number of pairs")}</dt><dd>{pairs.length}</dd></div>
           <div><dt>{t("Qualifiers")}</dt><dd>{playoffCount}</dd></div>
           {format === "group_knockout" && <div><dt>{t("Number of groups")}</dt><dd>{groups}</dd></div>}
@@ -118,10 +119,11 @@ export default function CreateTournament({ userId, onCreated, onClose }: { userI
         </select></label>
       </section>}
     </fieldset>
+    {step >= 2 && invalidPlacement && <p role="alert" className="setup-error">{t("The placement draw needs 4, 8, 16 or 32 pairs. Now:")} {pairs.length}</p>}
     {step >= 2 && invalidGroups && <p role="alert" className="setup-error">{t("Check groups: at least two pairs per group and no more qualifiers than pairs.")}</p>}
     {message && <p role="alert" className="setup-error">{t(message)}</p>}
     <div className="admin-action-bar">
-      <button className="admin-button is-primary" type="submit" disabled={saving || (step >= 2 && (invalidGroups || playoffCount < 2))}>{t(saving ? "Creating…" : actions[step])}</button>
+      <button className="admin-button is-primary" type="submit" disabled={saving || (step >= 2 && (invalidGroups || invalidPlacement || playoffCount < 2))}>{t(saving ? "Creating…" : actions[step])}</button>
       <button className="admin-button" type="button" disabled={saving} onClick={() => {
         setMessage(null);
         if (step === 0) onClose();

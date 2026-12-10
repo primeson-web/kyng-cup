@@ -194,3 +194,20 @@ main.admin-page { padding: 0; background: #f9f7f2; font-family: system-ui, sans-
 .group-pair-picker label { display:flex; align-items:center; gap:7px; padding:4px 0; font-size:13px; cursor:pointer; }
 .group-pair-picker label + label { border-top:1px solid var(--line); }
 .group-pair-picker label input[type="checkbox"] { appearance:auto; width:14px; height:14px; min-height:0; margin:0; padding:0; flex:none; accent-color:var(--forest); }
+
+/* Placement draw: seeding list, place sections and standings */
+.admin-format-card { margin-top: 18px; }
+.admin-format-card h3 { margin: 0; font: 500 24px/1.1 var(--font-lora), Georgia, serif; }
+.admin-format-card p { margin: 6px 0 14px; opacity: .62; font-size: 13px; }
+.admin-placement { display: grid; gap: 18px; }
+.admin-seed-list, .admin-standings { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
+.admin-seed-list li { display: grid; grid-template-columns: 34px minmax(0, 1fr) 44px 44px; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.admin-seed-list b, .admin-standings b { font: 500 18px/1 var(--font-lora), Georgia, serif; text-align: center; }
+.admin-seed-list span { display: grid; min-width: 0; }
+.admin-seed-list strong, .admin-seed-list small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-seed-list small { opacity: .62; }
+.admin-seed-list .admin-button { min-height: 40px; padding: 0; }
+.admin-placement-section { margin-top: 12px; }
+.admin-placement-section h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--forest-dark); }
+.admin-standings { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.admin-standings li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line); }

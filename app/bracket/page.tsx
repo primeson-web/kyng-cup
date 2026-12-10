@@ -8,6 +8,7 @@ import KnockoutBoard from "../knockout-board";
 import { galleryAlbumHref, hasPublicAlbum } from "../gallery/public-gallery";
 import { PreviewToggle, previewLabels, useAdminPreview } from "../admin-preview";
 import TournamentPicker from "./tournament-picker";
+import PlacementView from "./placement-view";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { visibleSportItems } from "@/lib/sports";
 import { supabase } from "@/lib/supabase";
@@ -27,13 +28,13 @@ type Tournament = {
   starts_at: string | null;
   ends_at: string | null;
   bracket_size: number;
-  format: "knockout" | "group_knockout";
+  format: "knockout" | "group_knockout" | "placement";
   participant_count: number;
   status: "published" | "live" | "completed";
 };
 
 type Pair = { id: string; name: string; player_one: string; player_two: string; seed: number | null; country_code: string | null };
-type Match = { next_match_id: string | null; next_slot: number | null; bracket_kind: "playoffs" | "basement"; id: string; round: number; position: number; pair_one_id: string | null; pair_two_id: string | null; pair_one_sets: number[]; pair_two_sets: number[]; awarded_sets?: number[]; winner_id: string | null; status: "scheduled" | "live" | "completed"; court: string | null; scheduled_at: string | null };
+type Match = { next_match_id: string | null; next_slot: number | null; bracket_kind: "playoffs" | "basement" | "placement"; id: string; round: number; position: number; pair_one_id: string | null; pair_two_id: string | null; pair_one_sets: number[]; pair_two_sets: number[]; awarded_sets?: number[]; winner_id: string | null; status: "scheduled" | "live" | "completed"; court: string | null; scheduled_at: string | null };
 
 const bracketCopy = {
   en: { headingA: "Tournament", headingB: "bracket", groups: "Group stage", playoffs: "Playoffs", qualified: "Qualifies", played: "P", won: "W", lost: "L", sets: "Sets", games: "Games", points: "Pts", decided: "To be decided", previousWinner: "Winner of previous match", scheduleTba: "Schedule TBA", courtTba: "Court TBA", finished: "Match finished", live: "Match in progress", scheduled: "Scheduled", locationTba: "Location TBA", pairs: "doubles pairs", previous: "Previous", next: "Next", noBracket: "No published tournament bracket is available yet.", loadError: "The latest match data could not be loaded." },
@@ -299,7 +300,7 @@ function BracketView({ mode }: { mode: ReturnType<typeof useAdminPreview> }) {
     {!loading && !error && champion && <section className="champion-banner"><span>Champion</span><div><strong>{champion.name}</strong><small>{champion.player_one} · {champion.player_two}</small></div><b>KYNG CUP</b></section>}
     {loading ? <div className="bracket-state" role="status" aria-live="polite">Loading the draw…</div> : error ? <div className="bracket-state is-error" role="alert">{error}</div> : <>
       {tournament?.format === "group_knockout" && <nav className="stage-tabs" aria-label="Tournament stages"><button type="button" className={stage === "groups" ? "is-active" : ""} onClick={() => setStage("groups")}>{text.groups}</button><button type="button" className={stage === "playoffs" ? "is-active" : ""} onClick={() => setStage("playoffs")}>{text.playoffs}</button><button type="button" className={stage === "basement" ? "is-active basement-tab" : "basement-tab"} onClick={() => setStage("basement")}>{basementCopy[language].tab}</button></nav>}
-      {tournament?.format === "group_knockout" && stage === "groups" ? <PublicGroupStage groups={groups} members={groupMembers} matches={groupMatches} pairMap={pairMap} language={language} /> : tournament?.format === "group_knockout" && stage === "basement" ? <BasementKing groups={groups} members={groupMembers} matches={groupMatches} games={basementMatches} pairMap={pairMap} language={language} /> : <>
+      {tournament?.format === "placement" ? <PlacementView key={tournament.id} tournamentId={tournament.id} size={tournament.bracket_size} pairs={pairs} matches={matches.filter(match => match.bracket_kind === "placement")} pairMap={pairMap} language={language} renderMatch={match => <MatchCard match={match} pairMap={pairMap} language={language} />} /> : tournament?.format === "group_knockout" && stage === "groups" ? <PublicGroupStage groups={groups} members={groupMembers} matches={groupMatches} pairMap={pairMap} language={language} /> : tournament?.format === "group_knockout" && stage === "basement" ? <BasementKing groups={groups} members={groupMembers} matches={groupMatches} games={basementMatches} pairMap={pairMap} language={language} /> : <>
       <nav className="round-tabs" aria-label="Tournament rounds">{rounds.map((round) => <button className={activeRound === round.number ? "is-active" : ""} type="button" onClick={() => setActiveRound(round.number)} key={round.number}><span>0{round.number}</span>{round.label}</button>)}</nav>
       <section className="bracket-scroll" aria-label="Tournament bracket"><KnockoutBoard matches={playoffMatches} size={tournament?.bracket_size ?? 16} activeRound={activeRound} roundLabel={round => rounds.find(item => item.number === round)?.label ?? ""} renderMatch={match => <MatchCard match={match} pairMap={pairMap} language={language} />} /></section>
       <div className="round-mobile-controls"><button type="button" onClick={() => setActiveRound(rounds[Math.max(0, activeIndex - 1)].number)} disabled={activeIndex === 0}>← {text.previous}</button><span>{activeIndex + 1} / {rounds.length}</span><button type="button" onClick={() => setActiveRound(rounds[Math.min(rounds.length - 1, activeIndex + 1)].number)} disabled={activeIndex === rounds.length - 1}>{text.next} →</button></div>

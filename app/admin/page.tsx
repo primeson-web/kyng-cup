@@ -8,6 +8,7 @@ import CreateTournament from "./create-tournament";
 import GalleryManager from "./gallery-manager";
 import RegistrationPairLink, { RegistrationPairLinks } from "./registration-pair-link";
 import KnockoutDraw from "./knockout-draw";
+import PlacementManager, { FormatSwitcher, placementStage } from "./placement-manager";
 import KnockoutBoard from "../knockout-board";
 import { parseScore, resultError as matchResultError } from "@/lib/match-result";
 import { knockoutRoundLabel, savedDraw, mainBracketSize } from "@/lib/knockout";
@@ -42,7 +43,7 @@ type Tournament = {
   starts_at: string | null;
   ends_at: string | null;
   bracket_size: number;
-  format: "knockout" | "group_knockout";
+  format: "knockout" | "group_knockout" | "placement";
   participant_count: number;
   playoff_participant_count: number;
   status: TournamentStatus;
@@ -66,7 +67,7 @@ type Match = {
   id: string;
   tournament_id: string;
   round: number;
-  bracket_kind: "playoffs" | "basement";
+  bracket_kind: "playoffs" | "basement" | "placement";
   next_match_id: string | null;
   next_slot: number | null;
   position: number;
@@ -342,7 +343,7 @@ function AdminMatch({ match, pairMap, bracketSize, onSaved, liveWorkspace = fals
   const resultScore = finalMatchScore(score, liveWorkspace);
   const validationError = (resultAttempted || Boolean(score.trim() && winner)) ? matchResultError(resultScore, winner, pairOne, pairTwo) : null;
   const resultProblem = validationError ?? resultServerError;
-  const title = t(roundLabel(bracketSize, match.round));
+  const title = match.bracket_kind === "placement" ? placementStage(t, bracketSize, match.round, match.position) : t(roundLabel(bracketSize, match.round));
 
   async function saveDetails() {
     if (status === "completed" && match.status !== "completed") { await saveResult(); return; }
@@ -490,7 +491,7 @@ function TournamentDay({ tournament, matches, groupMatches, groups, pairMap, onS
     })),
     ...matches.filter(match => match.tournament_id === tournament.id).map(match => ({
       key: `knockout:${match.id}`, match, knockout: match,
-      stage: match.bracket_kind === "basement" ? t("Consolation") : t(roundLabel(tournament.bracket_size, match.round)),
+      stage: match.bracket_kind === "basement" ? t("Consolation") : match.bracket_kind === "placement" ? placementStage(t, tournament.bracket_size, match.round, match.position) : t(roundLabel(tournament.bracket_size, match.round)),
     })),
   ].filter(({ match }) => match.pair_one_id && match.pair_two_id)
     .sort((a, b) => ((a.match.scheduled_at ? Date.parse(a.match.scheduled_at) : Infinity)
@@ -827,8 +828,11 @@ function RegistrationManager({ tournamentId, pairs, registrations, error, onRefr
 
 const tournamentSections = [
   ["settings", "Settings"], ["registrations", "Registrations"], ["participants", "Participants"],
-  ["groups", "Groups"], ["playoffs", "Playoffs"], ["basement", "King of the Basement"],
+  ["groups", "Groups"], ["playoffs", "Playoffs"], ["basement", "King of the Basement"], ["placement", "Placement draw"],
 ] as const;
+const sectionVisible = (id: string, format: Tournament["format"]) => format === "placement"
+  ? !["groups", "playoffs", "basement"].includes(id)
+  : id !== "placement" && (id !== "basement" || format === "group_knockout");
 type TournamentSection = (typeof tournamentSections)[number][0] | "more";
 
 export default function AdminPage() {
@@ -1044,11 +1048,12 @@ function AdminWorkspace() {
           </section>
           <section id="admin-panel-tournaments" hidden={tab !== "tournaments"} className="admin-section-panel">
             <nav className="admin-subnav" aria-label={t("Tournament settings")}>
-              {tournamentSections.filter(([id]) => id !== "basement" || selected.format === "group_knockout").map(([id,label]) =>
+              {tournamentSections.filter(([id]) => sectionVisible(id, selected.format)).map(([id,label]) =>
                 <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{t(label)}</button>)}
             </nav>
             {section === "settings" && <>{heading("Tournament settings")}
               <TournamentSettings key={selected.id} tournament={selected} onSaved={() => void loadTournaments(user)} onMore={() => setSection("more")} />
+              {selected.role === "owner" && <FormatSwitcher key={`${selected.id}-${selected.format}`} tournament={selected} started={matches.some(match => match.status !== "scheduled" || match.winner_id) || groupMatches.some(match => match.status !== "scheduled" || match.winner_id)} onSaved={() => { void loadTournaments(user, selected.id); void loadTournamentData(); }} />}
             </>}
             {section === "more" && <>{heading("More actions")}
               <button type="button" className="admin-button admin-back" onClick={() => setSection("settings")}>{t("Back")}</button>
@@ -1067,6 +1072,7 @@ function AdminWorkspace() {
             </>}
             {detailsReady && section === "groups" && <>{heading("Group stage")} <GroupStageManager key={`${selected.id}-${selected.playoff_participant_count}-${groups.map(group => group.qualify_count).join(",")}-${pairs.length}-${groupMembers.map((member) => `${member.pair_id}:${member.group_id}:${member.position}`).join("|")}`} tournament={selected} pairs={pairs} groups={groups} members={groupMembers} matches={groupMatches} onOpenMatches={() => setTab("matches")} playoffMatches={matches.filter(match => match.bracket_kind !== "basement")} pairMap={pairMap} onSaved={() => { void loadTournamentData(); void loadTournaments(user); }} /></>}
             {detailsReady && section === "playoffs" && <>{heading("Playoffs")}<div className="admin-round-groups">{selected.format === "knockout" && <KnockoutOnlyDraw key={`${selected.id}-${pairs.length}`} tournament={selected} pairs={pairs} matches={matches.filter(match => match.bracket_kind !== "basement")} pairMap={pairMap} onSaved={() => { void loadTournamentData(); void loadTournaments(user); }} />}<AdminBracketOverview matches={matches.filter(match => match.bracket_kind !== "basement")} pairMap={pairMap} size={selected.bracket_size} />{matchesByRound.map(({ round, matches: roundMatches }) => <details className="admin-round-group" open key={round}><summary><h3>{roundLabel(selected.bracket_size, round)}</h3><span>{roundMatches.length}</span></summary><div className="admin-match-grid">{roundMatches.map((match) => <AdminMatch key={`${match.id}-${match.updated_at}`} match={match} pairMap={pairMap} bracketSize={selected.bracket_size} onSaved={() => void loadTournamentData()} />)}</div></details>)}</div></>}
+            {detailsReady && section === "placement" && selected.format === "placement" && <>{heading("Placement draw")}<PlacementManager key={`${selected.id}-${pairs.length}`} tournament={selected} pairs={pairs} matches={matches.filter(match => match.bracket_kind === "placement")} pairMap={pairMap} canEdit={selected.role === "owner"} onSaved={() => { void loadTournamentData(); void loadTournaments(user, selected.id); }} renderMatch={match => <AdminMatch key={`${match.id}-${match.updated_at}`} match={match} pairMap={pairMap} bracketSize={selected.bracket_size} onSaved={() => void loadTournamentData()} />} /></>}
             {detailsReady && section === "basement" && selected.format === "group_knockout" && <BasementManager key={selected.id + matches.filter(m => m.bracket_kind === "basement").map(m => m.id).join(",")} playoffs={matches.filter(m => m.bracket_kind !== "basement")} groups={groups} members={groupMembers} groupMatches={groupMatches} tournament={selected} matches={matches.filter(match => match.bracket_kind === "basement")} pairMap={pairMap} onSaved={() => void loadTournamentData()} />}
           </section>
         </>}
