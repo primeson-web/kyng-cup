@@ -1,0 +1,90 @@
+/* Public bracket on phones: compact header, one-row controls and cards that never leave the screen. */
+.bracket-title-compact { display: none; }
+
+@media (max-width: 700px) {
+  .bracket-page { --bracket-gutter: 16px; overflow-x: clip; }
+
+  /* Header: one readable line instead of a poster title. */
+  .bracket-page .bracket-intro { padding: 26px var(--bracket-gutter) 22px; gap: 16px; }
+  .bracket-page .bracket-intro .eyebrow { margin: 0; font-size: 11px; letter-spacing: .14em; }
+  .bracket-page .bracket-intro h1 { margin: 8px 0 0; font-size: clamp(30px, 9.4vw, 40px); line-height: 1.05; letter-spacing: -.035em; overflow-wrap: anywhere; }
+  .bracket-page .bracket-title-wide { display: none; }
+  .bracket-page .bracket-title-compact { display: inline; }
+  .bracket-page .bracket-summary { width: 100%; padding: 14px 0 0; gap: 8px; }
+  .bracket-page .bracket-summary strong { font-size: 19px; line-height: 1.25; }
+  .bracket-page .bracket-summary > span:not(.live-indicator) { font-size: 14px; }
+  .bracket-page .live-indicator { width: auto; font-size: 10px; letter-spacing: .1em; }
+
+  /* Same side gutter for every block. */
+  .bracket-page .stage-tabs, .bracket-page .champion-banner, .bracket-page .basement-stage, .bracket-page .placement-stage { margin-left: var(--bracket-gutter); margin-right: var(--bracket-gutter); }
+  .bracket-page .groups-stage { padding: 0 var(--bracket-gutter) 40px; }
+  .bracket-page .bracket-scroll { padding: 0 var(--bracket-gutter) 28px; }
+  .bracket-page .round-tabs { padding: 0 var(--bracket-gutter) 14px; }
+  .bracket-page .round-mobile-controls { padding: 0 var(--bracket-gutter) 30px; }
+
+  /* Stage and round switches: one row, scroll sideways if a language needs more room. */
+  .bracket-page .stage-tabs { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 16px; }
+  .bracket-page .stage-tabs::-webkit-scrollbar, .bracket-page .round-tabs::-webkit-scrollbar, .bracket-page .placement-round-tabs::-webkit-scrollbar { display: none; }
+  .bracket-page .stage-tabs button { flex: 1 0 auto; min-height: 40px; padding: 0 14px; white-space: nowrap; font-size: 10.5px; letter-spacing: .06em; }
+  .bracket-page > .stage-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); overflow: visible; }
+  .bracket-page > .stage-tabs button { min-width: 0; min-height: 44px; padding: 6px 8px; white-space: normal; line-height: 1.2; letter-spacing: .04em; text-wrap: balance; }
+  .bracket-page .round-tabs { scrollbar-width: none; }
+  .bracket-page .round-tabs button { white-space: nowrap; }
+
+  /* Match cards: hide "to be announced" placeholders, keep real time, court and status. */
+  .bracket-page .match-meta { min-width: 0; font-size: 9.5px; letter-spacing: .07em; }
+  .bracket-page .match-meta .is-tba, .bracket-page .group-match-row .is-tba { display: none; }
+  .bracket-page .match-meta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bracket-page .match-meta strong { margin-left: auto; white-space: nowrap; }
+  .bracket-page .bracket-match { min-width: 0; padding: 12px 12px 9px; }
+  .bracket-page .pair-name strong { font-size: 16px; }
+
+  /* Playoff board: one round at a time, full width. */
+  .bracket-page .public-knockout { overflow: visible; padding: 0; }
+  .bracket-page .public-knockout .knockout-board { grid-template-columns: minmax(0, 1fr) !important; padding: 14px; gap: 0; }
+  .bracket-page .public-knockout .knockout-round { min-width: 0; }
+  .bracket-page .public-knockout .knockout-round h4 { margin-bottom: 12px; font-size: 15px; }
+  .bracket-page .public-knockout .knockout-round > div { gap: 12px; }
+
+  /* Groups: a table that fits without sideways scrolling. */
+  .bracket-page .public-groups-grid > article { padding: 16px 14px; border-radius: 18px; }
+  .bracket-page .public-groups-grid > article > header { margin-bottom: 8px; }
+  .bracket-page .public-groups-grid > article > header h2 { font-size: 34px; }
+  .bracket-page .group-table-scroll table { table-layout: fixed; font-size: 12px; }
+  .bracket-page .group-table-scroll th, .bracket-page .group-table-scroll td { padding: 9px 3px; }
+  .bracket-page .group-table-scroll th { font-size: 9px; letter-spacing: .04em; }
+  .bracket-page .group-table-scroll th:nth-child(1), .bracket-page .group-table-scroll td:nth-child(1) { width: 22px; }
+  .bracket-page .group-table-scroll th:nth-child(n+3), .bracket-page .group-table-scroll td:nth-child(n+3) { width: 30px; }
+  .bracket-page .group-table-scroll th:nth-child(6), .bracket-page .group-table-scroll td:nth-child(6) { width: 38px; }
+  .bracket-page .group-table-scroll th:nth-child(5), .bracket-page .group-table-scroll td:nth-child(5),
+  .bracket-page .group-table-scroll th:nth-child(7), .bracket-page .group-table-scroll td:nth-child(7) { display: none; }
+  .bracket-page .group-table-scroll td:nth-child(2) { min-width: 0; }
+  .bracket-page .group-table-scroll td strong, .bracket-page .group-table-scroll td small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bracket-page .group-match-row { padding: 10px 12px; }
+
+  /* Placement draw ("all places"). */
+  .bracket-page .placement-stage { gap: 16px; margin-bottom: 28px; }
+  .bracket-page .placement-toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .bracket-page .placement-toolbar .stage-tabs { margin: 0; flex: 1 1 auto; }
+  .bracket-page .placement-toolbar .stage-tabs button { flex: 1 0 auto; }
+  .bracket-page .placement-my-pair { flex: 1 0 auto; min-height: 40px; padding: 0 18px; font-size: 13px; }
+  .bracket-page .placement-round-tabs { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
+  .bracket-page .placement-round-tabs button { flex: 1 0 auto; min-height: 40px; padding: 0 12px; white-space: nowrap; font-size: 13px; }
+  .bracket-page .placement-sections { gap: 20px; }
+  .bracket-page .placement-sections h3 { margin-bottom: 10px; font-size: 11px; }
+  .bracket-page .placement-match-grid { gap: 10px; }
+  .bracket-page .placement-picker-head h2, .bracket-page .placement-standings h2 { font-size: 24px; }
+  .bracket-page .placement-path-card { padding: 18px; border-radius: 20px; }
+  .bracket-page .placement-path-card h2 { font-size: 24px; }
+  .bracket-page .placement-pair-grid button { min-width: 0; }
+  .bracket-page .placement-pair-grid strong, .bracket-page .placement-pair-grid span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bracket-page .placement-standings ol { grid-template-columns: 1fr; }
+
+  .bracket-page .bracket-state { margin: 0 var(--bracket-gutter) 50px; min-height: 220px; font-size: 18px; text-align: center; padding: 20px; }
+  .bracket-page .bracket-footer { flex-direction: column; gap: 6px; padding: 20px var(--bracket-gutter); font-size: 10px; }
+}
+
+@media (max-width: 380px) {
+  .bracket-page .placement-pair-grid { grid-template-columns: 1fr; }
+  .bracket-page .placement-fork { grid-template-columns: 1fr; }
+}
