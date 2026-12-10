@@ -4,7 +4,7 @@ import { type Sport, visibleSports } from "@/lib/sports";
 
 // Public pages use the anon role even when an organizer is signed in.
 const publicDatabase = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, { accessToken: async () => null });
-const albumFields = "id,slug,name,sport,location,starts_at,ends_at,has_public_bracket,cover_photo_id";
+const albumFields = "id,slug,name,sport,location,starts_at,ends_at,has_public_bracket,cover_photo_id,tournament_id";
 export const archivePageSize = 10;
 const photoUrlBatchSize = 50;
 
@@ -18,6 +18,8 @@ export type PublicAlbum = {
   ends_at: string | null;
   has_public_bracket: boolean;
   cover_photo_id: string;
+  // The linked tournament; null for an album without a tournament.
+  tournament_id: string | null;
 };
 
 function publicAlbums(sport?: Sport) {
@@ -48,7 +50,7 @@ export async function getAlbum(slug: string) {
 }
 
 export async function hasPublicAlbum(tournamentId: string) {
-  const result = await publicAlbums().eq("id", tournamentId).maybeSingle();
+  const result = await publicAlbums().eq("tournament_id", tournamentId).maybeSingle();
   return Boolean(result.data);
 }
 

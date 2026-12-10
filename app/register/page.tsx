@@ -328,10 +328,9 @@ export default function RegisterPage() {
         <a href={`${basePath}/${tournament.sport}/#tournament`}>{text.backTournament}</a>
       </article> : <form ref={formRef} className={`registration-application${validationAttempted ? " validation-attempted" : ""}`} noValidate id="registration-form" onSubmit={submitRegistration} onChange={() => { if (submissionError) setSubmissionError(null); }}>
         <div className="registration-honeypot" aria-hidden="true"><label>Website<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label></div>
-        {repeatId && !account.loading && <div className="registration-review-card">
-          {account.user?.email_confirmed_at && account.profile
-            ? <button type="button" className="kv-secondary" disabled={!tournament || repeatState === "loading" || submissionState === "submitting"} onClick={() => void fillFromPrevious()}>{repeatText.fill}</button>
-            : <a href={`${basePath}/profile/`}>{repeatText.login}</a>}
+        {/* My KYNG is temporarily hidden, so guests see no sign-in link here. */}
+        {repeatId && !account.loading && account.user?.email_confirmed_at && account.profile && <div className="registration-review-card">
+          <button type="button" className="kv-secondary" disabled={!tournament || repeatState === "loading" || submissionState === "submitting"} onClick={() => void fillFromPrevious()}>{repeatText.fill}</button>
           {repeatState === "loading" && <p role="status">{text.loading}</p>}
           {repeatState === "ready" && <p role="status">{repeatText.ready}</p>}
           {repeatState === "error" && <p role="alert">{repeatText.error}</p>}

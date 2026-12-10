@@ -6,6 +6,7 @@ import GroupEditing from "./group-editing";
 import TelegramLink from "./telegram-link";
 import CreateTournament from "./create-tournament";
 import GalleryManager from "./gallery-manager";
+import { NewStandaloneAlbum, StandaloneAlbumList, StandaloneAlbumWorkspace } from "./standalone-albums";
 import RegistrationPairLink, { RegistrationPairLinks } from "./registration-pair-link";
 import KnockoutDraw from "./knockout-draw";
 import PlacementManager, { FormatSwitcher, placementStage } from "./placement-manager";
@@ -868,6 +869,8 @@ function AdminWorkspace() {
   const [lockedUntil, setLockedUntil] = useState(0);
   const [showCreate, setShowCreate] = useState(false);
   const [galleryBusy, setGalleryBusy] = useState(false);
+  // An album without a tournament: "new" while its details are being created.
+  const [albumView, setAlbumView] = useState<string | null>(null);
 
   function selectTournament(tournamentId: string | null) {
     dataRequest.current++;
@@ -876,6 +879,7 @@ function AdminWorkspace() {
     setTab("tournaments");
     setSection("settings");
     setShowCreate(false);
+    setAlbumView(null);
   }
 
   const selected = tournaments.find((tournament) => tournament.id === selectedId) ?? null;
@@ -938,6 +942,7 @@ function AdminWorkspace() {
         const restoreDraft = nextUser ? Boolean(readTournamentDraft(nextUser.id)) : false;
         setChecking(true);
         setShowCreate(restoreDraft);
+        setAlbumView(null);
         dataRequest.current++;
         activeTournament.current = null;
         setSelectedId(null);
@@ -1027,7 +1032,9 @@ function AdminWorkspace() {
         {accessError ? <div role="alert" className="admin-muted-note">{t(accessError)} <button type="button" onClick={() => void loadTournaments(user)}>{t("Retry")}</button></div> :
           showCreate && !selected && canCreateTournament ? <CreateTournament key={user.id} userId={user.id}
             onClose={() => setShowCreate(false)} onCreated={id => { selectTournament(null); void loadTournaments(user, id); }} /> :
-          !selected ? <section className={tournaments.length ? "admin-picker" : "admin-picker is-empty"}>
+          !selected && albumView === "new" ? <NewStandaloneAlbum onClose={() => setAlbumView(null)} onCreated={key => setAlbumView(key)} /> :
+          !selected && albumView ? <StandaloneAlbumWorkspace key={albumView} albumKey={albumView} onClose={() => setAlbumView(null)} /> :
+          !selected ? <><section className={tournaments.length ? "admin-picker" : "admin-picker is-empty"}>
             <h1>{t("Tournaments")}</h1>
             {tournaments.length ? <div className="admin-picker-table">
               <div className="admin-picker-head" aria-hidden="true"><span>{t("Tournament")}</span><span>{t("Dates")}</span><span>{t("Status")}</span><span /></div>
@@ -1038,13 +1045,14 @@ function AdminWorkspace() {
               </button></li>)}</ul>
             </div> : <><h2>{t("No tournaments yet")}</h2><p>{t("Create your first tournament to get started.")}</p></>}
             {canCreateTournament && <button className="admin-button is-primary admin-new-tournament" type="button" onClick={() => setShowCreate(true)}>{t("New tournament")}</button>}
-          </section> : <>
+          </section>
+          {organizerAccess && <StandaloneAlbumList onOpen={setAlbumView} onCreate={() => setAlbumView("new")} />}</> : <>
           <section id="admin-panel-matches" hidden={tab !== "matches"}>
             {tab === "matches" && (detailsReady ? <TournamentDay key={selected.id} tournament={selected} matches={matches} groupMatches={groupMatches} groups={groups} pairMap={pairMap}
               onSaved={() => { void loadTournamentData(); void loadTournaments(user); }} /> : <p role="status">{t("Loading…")}</p>)}
           </section>
           <section id="admin-panel-photos" hidden={tab !== "photos"}>
-            <GalleryManager key={selected.id} tournamentId={selected.id} tournamentSlug={selected.slug} active={tab === "photos"} onBusyChange={setGalleryBusy} />
+            <GalleryManager key={selected.id} linkedTournamentId={selected.id} albumSlug={selected.slug} active={tab === "photos"} onBusyChange={setGalleryBusy} />
           </section>
           <section id="admin-panel-tournaments" hidden={tab !== "tournaments"} className="admin-section-panel">
             <nav className="admin-subnav" aria-label={t("Tournament settings")}>
