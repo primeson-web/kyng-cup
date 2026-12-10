@@ -69,7 +69,8 @@ export default function SiteHeader() {
     { path: "/padel", label: t("padel"), visible: isSportVisible("padel") },
     { path: "/bracket", label: language === "uk" ? "Сітка" : language === "de" ? "Turnierbaum" : "Bracket", visible: true },
     { path: "/gallery", label: { en: "Gallery", uk: "Галерея", de: "Galerie", ru: "Галерея" }[language], visible: true },
-    { path: "/profile", label: { en: "My KYNG", uk: "Мій KYNG", de: "Mein KYNG", ru: "Мой KYNG" }[language], visible: true },
+    // My KYNG is temporarily hidden from navigation; the page itself stays available.
+    { path: "/profile", label: { en: "My KYNG", uk: "Мій KYNG", de: "Mein KYNG", ru: "Мой KYNG" }[language], visible: false },
   ].filter(link => link.visible);
 
   return (

@@ -211,3 +211,9 @@ main.admin-page { padding: 0; background: #f9f7f2; font-family: system-ui, sans-
 .admin-placement-section h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--forest-dark); }
 .admin-standings { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .admin-standings li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line); }
+
+/* Albums without a tournament */
+.admin-picker.admin-albums { margin-top: 32px; }
+.admin-album-details { display: grid; gap: 12px; margin-bottom: 24px; }
+.admin-album-details-panel { margin: 0 0 24px; }
+.admin-album-details-panel summary { cursor: pointer; font-weight: 700; margin-bottom: 12px; }

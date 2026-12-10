@@ -65,12 +65,21 @@ const supabase = {
   from(table) {
     const result = { data: records[table] ?? [], error: null };
     let tournamentId;
+    let linkedTournamentId;
     const query = {
       select() { return query; },
-      eq(column, value) { if (column === 'tournament_id') tournamentId = value; return query; },
+      eq(column, value) {
+        if (column === 'tournament_id') tournamentId = value;
+        if (column === 'linked_tournament_id') linkedTournamentId = value;
+        return query;
+      },
+      is(column, value) { result.data = result.data.filter(row => (row[column] ?? null) === value); return query; },
       in() { return query; },
       async maybeSingle() {
-        return { data: result.data.find(row => row.tournament_id === tournamentId) ?? null, error: null };
+        const row = linkedTournamentId === undefined
+          ? result.data.find(item => item.tournament_id === tournamentId)
+          : result.data.find(item => item.linked_tournament_id === linkedTournamentId);
+        return { data: row ?? null, error: null };
       },
       async range(from, to) {
         return { data: result.data.filter(row => row.tournament_id === tournamentId).slice(from, to + 1), error: null };
@@ -168,8 +177,8 @@ test('shared tournament picker works across all tabs and allows publishing cover
   const completed = { ...existing, id: 'past', name: 'Past Cup', status: 'completed' };
   records.tournaments.push(completed);
   records.tournament_galleries = [
-    { tournament_id: existing.id, cover_photo_id: 'one', published_at: null },
-    { tournament_id: completed.id, cover_photo_id: 'two', published_at: null },
+    { tournament_id: existing.id, linked_tournament_id: existing.id, cover_photo_id: 'one', published_at: null },
+    { tournament_id: completed.id, linked_tournament_id: completed.id, cover_photo_id: 'two', published_at: null },
   ];
   records.tournament_gallery_photos = [
     { tournament_id: existing.id, id: 'one', sort_order: 0, state: 'visible' },
@@ -666,7 +675,7 @@ test('nine-pair draw shows one preliminary match; drag/drop swaps actual slots a
 });
 
 test('500-photo album pages by 24 and filters across pages by filename and visibility', async () => {
-  records.tournament_galleries = [{ tournament_id: existing.id, cover_photo_id: 'photo-1', published_at: null }];
+  records.tournament_galleries = [{ tournament_id: existing.id, linked_tournament_id: existing.id, cover_photo_id: 'photo-1', published_at: null }];
   records.tournament_gallery_photos = Array.from({ length: 500 }, (_, i) => ({
     tournament_id: existing.id, id: `photo-${i + 1}`, sort_order: i, state: i === 499 ? 'hidden' : 'visible',
   }));

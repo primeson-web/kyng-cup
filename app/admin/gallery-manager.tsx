@@ -19,9 +19,13 @@ function errorText(error: unknown) {
     : "Could not update the photo album.";
 }
 
-export default function GalleryManager({ tournamentId, tournamentSlug, active, onBusyChange }: {
-  tournamentId: string;
-  tournamentSlug: string;
+// An album is addressed by its key (tournament_galleries.tournament_id). A
+// tournament's album is found through linked_tournament_id and gets a key on the
+// first upload; an album without a tournament is opened by its key.
+export default function GalleryManager({ albumKey, linkedTournamentId, albumSlug, active, onBusyChange }: {
+  albumKey?: string;
+  linkedTournamentId?: string;
+  albumSlug: string;
   active: boolean;
   onBusyChange: (busy: boolean) => void;
 }) {
@@ -32,6 +36,7 @@ export default function GalleryManager({ tournamentId, tournamentSlug, active, o
   const previewScroll = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [album, setAlbum] = useState<Album | null>(null);
+  const [key, setKey] = useState<string | null>(albumKey ?? null);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -49,9 +54,11 @@ export default function GalleryManager({ tournamentId, tournamentSlug, active, o
   }, [busy, onBusyChange]);
 
   const load = useCallback(async () => {
-    const result = await supabase.from("tournament_galleries")
-      .select("cover_photo_id,published_at").eq("tournament_id", tournamentId).maybeSingle();
+    const query = supabase.from("tournament_galleries").select("tournament_id,cover_photo_id,published_at");
+    const result = await (albumKey ? query.eq("tournament_id", albumKey) : query.eq("linked_tournament_id", linkedTournamentId ?? "")).maybeSingle();
     if (result.error) throw result.error;
+    const tournamentId = result.data?.tournament_id as string | undefined;
+    if (tournamentId) setKey(tournamentId);
     const rows: Photo[] = [];
     if (result.data) {
       for (let offset = 0; ; offset += 500) {
@@ -73,7 +80,7 @@ export default function GalleryManager({ tournamentId, tournamentSlug, active, o
     setAlbum(result.data);
     setPhotos(rows.map(photo => ({ ...photo, filename: filenames.get(photo.id) })));
     setLoaded(true);
-  }, [tournamentId]);
+  }, [albumKey, linkedTournamentId]);
 
   useEffect(() => {
     if (active && !loaded) void load().catch(reason => setError(errorText(reason)));
@@ -126,17 +133,22 @@ export default function GalleryManager({ tournamentId, tournamentSlug, active, o
     setBusy(true);
     setError("");
     try {
-      const result = await supabase.from("tournament_galleries").upsert(
-        { tournament_id: tournamentId }, { onConflict: "tournament_id", ignoreDuplicates: true },
-      );
-      if (result.error) throw result.error;
+      let tournamentId = key;
+      if (!tournamentId) {
+        const result = await supabase.from("tournament_galleries")
+          .insert({ linked_tournament_id: linkedTournamentId }).select("tournament_id").single();
+        if (result.error) throw result.error;
+        tournamentId = result.data.tournament_id as string;
+        setKey(tournamentId);
+      }
+      const target = tournamentId;
       async function worker() {
         while (!controller.signal.aborted) {
           const job = pending.shift();
           if (!job) return;
           patchJob(job.order, { state: "uploading", error: undefined });
           try {
-            await uploadGalleryPhoto(tournamentId, job.file, job.order, controller.signal);
+            await uploadGalleryPhoto(target, job.file, job.order, controller.signal);
             patchJob(job.order, { state: "done" });
           } catch (reason) {
             patchJob(job.order, { state: "failed", error: errorText(reason) });
@@ -203,8 +215,9 @@ export default function GalleryManager({ tournamentId, tournamentSlug, active, o
 
   function updateAlbum(patch: Partial<Album>) {
     return save(async () => {
+      if (!key) throw new Error("Upload at least one photo to publish.");
       const result = await supabase.from("tournament_galleries").update(patch)
-        .eq("tournament_id", tournamentId).select("tournament_id").single();
+        .eq("tournament_id", key).select("tournament_id").single();
       if (result.error) throw result.error;
     });
   }
@@ -213,7 +226,7 @@ export default function GalleryManager({ tournamentId, tournamentSlug, active, o
     return save(async () => {
       const result = await supabase.from("tournament_gallery_photos")
         .update({ state: photo.state === "hidden" ? "visible" : "hidden" })
-        .eq("tournament_id", tournamentId).eq("id", photo.id).select("id").single();
+        .eq("tournament_id", key ?? "").eq("id", photo.id).select("id").single();
       if (result.error) throw result.error;
     });
   }
@@ -233,7 +246,7 @@ export default function GalleryManager({ tournamentId, tournamentSlug, active, o
     }
     await save(async () => {
       try {
-        await deleteGalleryPhoto(tournamentId, photo.id);
+        await deleteGalleryPhoto(key ?? "", photo.id);
       } catch (reason) {
         await load().catch(() => {});
         throw reason;
@@ -344,7 +357,7 @@ export default function GalleryManager({ tournamentId, tournamentSlug, active, o
             <button type="button" className="admin-button" disabled={currentPage === lastPage} onClick={() => goToPage(currentPage + 1)}>{t("Next")}</button></div>
         </nav>}
         <div className="admin-action-bar">
-          {published && <a className="admin-button" href={`../gallery/?tournament=${encodeURIComponent(tournamentSlug)}`} target="_blank" rel="noreferrer">{t("Open album")}</a>}
+          {published && <a className="admin-button" href={`../gallery/?tournament=${encodeURIComponent(albumSlug)}`} target="_blank" rel="noreferrer">{t("Open album")}</a>}
           <button type="button" className={published ? "admin-button" : "admin-button is-primary"} disabled={busy || Boolean(publishHint)}
             aria-describedby={publishHint ? "gallery-publish-hint" : undefined} onClick={() => void changePublication()}>{t(published ? "Unpublish album" : "Publish album")}</button>
         </div>
