@@ -61,13 +61,15 @@
 .gallery-feature-action {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
+  align-self: flex-start;
+  width: fit-content;
   min-height: 44px;
-  gap: 14px;
   margin-top: 9px;
   background: var(--forest-dark);
   color: #fff;
 }
-.gallery-feature:hover .gallery-feature-action { background: var(--forest); }
+.gallery-feature:hover .gallery-feature-action, .gallery-card:hover .gallery-feature-action { background: var(--forest); }
 
 .gallery-archive { margin-top: clamp(28px, 4vw, 46px); }
 .gallery-albums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 24px); margin-top: 16px; }
