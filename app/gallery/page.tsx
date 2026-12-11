@@ -140,7 +140,7 @@ function Archive({ text, language, sport, basePath }: { text: Copy; language: La
         <p className="eyebrow">{text.latest}</p>
         <h2>{albumTitle(latest)}</h2>
         <p>{label(latest)}</p>
-        <span className="gallery-feature-action">{text.open} <span aria-hidden="true">→</span></span>
+        <span className="gallery-feature-action">{text.open}</span>
       </div>
     </a>}
     {earlier.length > 0 && <section className="gallery-archive">
@@ -149,6 +149,7 @@ function Archive({ text, language, sport, basePath }: { text: Copy; language: La
         <div className="gallery-card-image"><GalleryImage id={album.cover_photo_id} url={urls[album.cover_photo_id]} variant="thumb" /></div>
         <h3>{albumTitle(album)}</h3>
         <p>{label(album)}</p>
+        <span className="gallery-feature-action">{text.open}</span>
       </a>)}</div>
     </section>}
     {state === "ready" && !latest && <p className="gallery-status">{text.empty}</p>}
