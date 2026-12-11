@@ -34,7 +34,7 @@
   /* Match cards: hide "to be announced" placeholders, keep real time, court and status. */
   .bracket-page .match-meta { min-width: 0; font-size: 9.5px; letter-spacing: .07em; }
   .bracket-page .match-meta .is-tba, .bracket-page .group-match-row .is-tba { display: none; }
-  .bracket-page .match-meta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bracket-page .bracket-match .match-meta span { min-width: 0; margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bracket-page .match-meta strong { margin-left: auto; white-space: nowrap; }
   .bracket-page .bracket-match { min-width: 0; padding: 12px 12px 9px; }
   .bracket-page .pair-name strong { font-size: 16px; }
