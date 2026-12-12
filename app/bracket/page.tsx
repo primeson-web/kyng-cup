@@ -76,7 +76,6 @@ function PairRow({ pair, scores, winner, language }: { pair?: Pair; scores: numb
 }
 
 
-const dateLocales: Record<Language, string> = { en: "en-GB", uk: "uk-UA", de: "de-DE", ru: "ru-RU" };
 
 function LiveBadge() {
   return <><i className="match-live-outline" aria-hidden="true" /><b className="match-live-badge" lang="en" translate="no">LIVE</b></>;
@@ -87,16 +86,13 @@ function MatchDetails({ match, language, group = false }: {
 }) {
   const text = bracketCopy[language];
   const scheduled = match.status === "scheduled";
-  const date = match.status !== "completed" && match.scheduled_at
-    ? new Intl.DateTimeFormat(dateLocales[language], { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }).format(new Date(match.scheduled_at))
-    : scheduled ? text.scheduleTba : null;
+  // Exact start times stay in the database but are not shown on the public bracket page.
   const courtValue = match.court?.trim();
   const court = courtValue ? (/^\d+[a-z]?$/i.test(courtValue) ? `${text.courtWord} ${courtValue}` : courtValue) : (scheduled ? text.courtTba : null);
   const status = scheduled ? (group ? null : text.scheduled) : match.status === "live" ? text.live : text.finished;
-  const dateTba = !(match.status !== "completed" && match.scheduled_at);
-  const courtTba = !match.court?.trim();
-  if (group) return <span>{status && <span>{status}</span>}{date && <span className={dateTba ? "is-tba" : undefined}>{date}</span>}{court && <small className={courtTba ? "is-tba" : undefined}>{court}</small>}</span>;
-  return <div className="match-meta">{date && <span className={dateTba ? "is-tba" : undefined}>{date}</span>}{court && <span className={courtTba ? "is-tba" : undefined}>{court}</span>}<strong>{status}</strong></div>;
+  const courtTba = !courtValue;
+  if (group) return <span>{status && <span>{status}</span>}{court && <small className={courtTba ? "is-tba" : undefined}>{court}</small>}</span>;
+  return <div className="match-meta">{court && <span className={courtTba ? "is-tba" : undefined}>{court}</span>}<strong>{status}</strong></div>;
 }
 
 function MatchCard({ match, pairMap, language }: { match: Match; pairMap: Map<string, Pair>; language: Language }) {
