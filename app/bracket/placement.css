@@ -46,6 +46,7 @@
 .placement-step-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #4b5a51; }
 .placement-step-head b { letter-spacing: 0; text-transform: none; font-size: 13px; }
 li.is-won .placement-step-head b { color: var(--forest); }
+li.is-lost .placement-step-head b { color: #a4372f; }
 li.is-live .placement-step-head b, li.is-next .placement-step-head b { color: #9a4723; }
 .placement-step-card { display: grid; gap: 4px; padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
 li.is-live .placement-step-card, li.is-next .placement-step-card { border: 2px solid var(--clay); }
@@ -78,3 +79,9 @@ li.is-waiting .placement-step-card { background: transparent; border-style: dash
   .placement-pair-grid { grid-template-columns: 1fr 1fr; }
 }
 .placement-standings li.is-open strong { font-weight: 400; color: #6b766f; }
+
+/* Cards must fit their column on laptops: long "to be announced" labels used to push them wider. */
+.bracket-page .placement-match-grid > div, .bracket-page .placement-match-grid .bracket-match, .bracket-page .placement-match-grid .match-meta { min-width: 0; }
+.bracket-page .placement-match-grid .match-meta .is-tba { display: none; }
+.bracket-page .placement-match-grid .match-meta span { min-width: 0; margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bracket-page .placement-match-grid .match-meta strong { margin-left: auto; white-space: nowrap; }

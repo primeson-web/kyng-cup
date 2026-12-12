@@ -39,10 +39,10 @@ type Pair = { id: string; name: string; player_one: string; player_two: string; 
 type Match = { next_match_id: string | null; next_slot: number | null; bracket_kind: "playoffs" | "basement" | "placement"; id: string; round: number; position: number; pair_one_id: string | null; pair_two_id: string | null; pair_one_sets: number[]; pair_two_sets: number[]; awarded_sets?: number[]; winner_id: string | null; status: "scheduled" | "live" | "completed"; court: string | null; scheduled_at: string | null };
 
 const bracketCopy = {
-  en: { group: "Group", pair: "Pair", headingA: "Tournament", headingB: "bracket", groups: "Group stage", playoffs: "Playoffs", qualified: "Qualifies", played: "P", won: "W", lost: "L", sets: "Sets", games: "Games", points: "Pts", decided: "To be decided", previousWinner: "Winner of previous match", scheduleTba: "Schedule TBA", courtTba: "Court TBA", finished: "Match finished", live: "Match in progress", scheduled: "Scheduled", locationTba: "Location TBA", pairs: "doubles pairs", previous: "Previous", next: "Next", noBracket: "No published tournament bracket is available yet.", loadError: "The latest match data could not be loaded." },
-  uk: { group: "Група", pair: "Пара", headingA: "Турнірна", headingB: "сітка", groups: "Груповий етап", playoffs: "Плей-оф", qualified: "Виходить", played: "І", won: "В", lost: "П", sets: "Сети", games: "Гейми", points: "Очки", decided: "Ще не визначено", previousWinner: "Переможець попереднього матчу", scheduleTba: "Розклад уточнюється", courtTba: "Корт уточнюється", finished: "Матч закінчився", live: "Матч у прямому ефірі", scheduled: "Заплановано", locationTba: "Локація уточнюється", pairs: "пар", previous: "Назад", next: "Далі", noBracket: "Опублікованої турнірної сітки поки немає.", loadError: "Не вдалося завантажити актуальні дані матчів." },
-  de: { group: "Gruppe", pair: "Paar", headingA: "Turnier-", headingB: "baum", groups: "Gruppenphase", playoffs: "K.-o.-Runde", qualified: "Qualifiziert", played: "Sp", won: "S", lost: "N", sets: "Sätze", games: "Spiele", points: "Pkt", decided: "Noch offen", previousWinner: "Sieger des vorherigen Matches", scheduleTba: "Zeitplan folgt", courtTba: "Court folgt", finished: "Spiel beendet", live: "Spiel läuft", scheduled: "Geplant", locationTba: "Ort folgt", pairs: "Doppelpaare", previous: "Zurück", next: "Weiter", noBracket: "Noch kein veröffentlichter Turnierbaum verfügbar.", loadError: "Die aktuellen Matchdaten konnten nicht geladen werden." },
-  ru: { group: "Группа", pair: "Пара", headingA: "Турнирная", headingB: "сетка", groups: "Групповой этап", playoffs: "Плей-офф", qualified: "Выходит", played: "И", won: "В", lost: "П", sets: "Сеты", games: "Геймы", points: "Очки", decided: "Ещё не определено", previousWinner: "Победитель предыдущего матча", scheduleTba: "Расписание уточняется", courtTba: "Корт уточняется", finished: "Матч завершён", live: "Матч в эфире", scheduled: "Запланирован", locationTba: "Локация уточняется", pairs: "пар", previous: "Назад", next: "Далее", noBracket: "Опубликованной турнирной сетки пока нет.", loadError: "Не удалось загрузить актуальные данные матчей." },
+  en: { group: "Group", pair: "Pair", headingA: "Tournament", headingB: "bracket", groups: "Group stage", playoffs: "Playoffs", qualified: "Qualifies", played: "P", won: "W", lost: "L", sets: "Sets", games: "Games", points: "Pts", decided: "To be decided", previousWinner: "Winner of previous match", scheduleTba: "Schedule TBA", courtWord: "Court", courtTba: "Court TBA", finished: "Match finished", live: "Match in progress", scheduled: "Scheduled", locationTba: "Location TBA", pairs: "doubles pairs", previous: "Previous", next: "Next", noBracket: "No published tournament bracket is available yet.", loadError: "The latest match data could not be loaded." },
+  uk: { group: "Група", pair: "Пара", headingA: "Турнірна", headingB: "сітка", groups: "Груповий етап", playoffs: "Плей-оф", qualified: "Виходить", played: "І", won: "В", lost: "П", sets: "Сети", games: "Гейми", points: "Очки", decided: "Ще не визначено", previousWinner: "Переможець попереднього матчу", scheduleTba: "Розклад уточнюється", courtWord: "Корт", courtTba: "Корт уточнюється", finished: "Матч закінчився", live: "Матч у прямому ефірі", scheduled: "Заплановано", locationTba: "Локація уточнюється", pairs: "пар", previous: "Назад", next: "Далі", noBracket: "Опублікованої турнірної сітки поки немає.", loadError: "Не вдалося завантажити актуальні дані матчів." },
+  de: { group: "Gruppe", pair: "Paar", headingA: "Turnier-", headingB: "baum", groups: "Gruppenphase", playoffs: "K.-o.-Runde", qualified: "Qualifiziert", played: "Sp", won: "S", lost: "N", sets: "Sätze", games: "Spiele", points: "Pkt", decided: "Noch offen", previousWinner: "Sieger des vorherigen Matches", scheduleTba: "Zeitplan folgt", courtWord: "Court", courtTba: "Court folgt", finished: "Spiel beendet", live: "Spiel läuft", scheduled: "Geplant", locationTba: "Ort folgt", pairs: "Doppelpaare", previous: "Zurück", next: "Weiter", noBracket: "Noch kein veröffentlichter Turnierbaum verfügbar.", loadError: "Die aktuellen Matchdaten konnten nicht geladen werden." },
+  ru: { group: "Группа", pair: "Пара", headingA: "Турнирная", headingB: "сетка", groups: "Групповой этап", playoffs: "Плей-офф", qualified: "Выходит", played: "И", won: "В", lost: "П", sets: "Сеты", games: "Геймы", points: "Очки", decided: "Ещё не определено", previousWinner: "Победитель предыдущего матча", scheduleTba: "Расписание уточняется", courtWord: "Корт", courtTba: "Корт уточняется", finished: "Матч завершён", live: "Матч в эфире", scheduled: "Запланирован", locationTba: "Локация уточняется", pairs: "пар", previous: "Назад", next: "Далее", noBracket: "Опубликованной турнирной сетки пока нет.", loadError: "Не удалось загрузить актуальные данные матчей." },
 } as const;
 
 const basementCopy = {
@@ -76,7 +76,6 @@ function PairRow({ pair, scores, winner, language }: { pair?: Pair; scores: numb
 }
 
 
-const dateLocales: Record<Language, string> = { en: "en-GB", uk: "uk-UA", de: "de-DE", ru: "ru-RU" };
 
 function LiveBadge() {
   return <><i className="match-live-outline" aria-hidden="true" /><b className="match-live-badge" lang="en" translate="no">LIVE</b></>;
@@ -87,15 +86,13 @@ function MatchDetails({ match, language, group = false }: {
 }) {
   const text = bracketCopy[language];
   const scheduled = match.status === "scheduled";
-  const date = match.status !== "completed" && match.scheduled_at
-    ? new Intl.DateTimeFormat(dateLocales[language], { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }).format(new Date(match.scheduled_at))
-    : scheduled ? text.scheduleTba : null;
-  const court = match.court?.trim() || (scheduled ? text.courtTba : null);
+  // Exact start times stay in the database but are not shown on the public bracket page.
+  const courtValue = match.court?.trim();
+  const court = courtValue ? (/^\d+[a-z]?$/i.test(courtValue) ? `${text.courtWord} ${courtValue}` : courtValue) : (scheduled ? text.courtTba : null);
   const status = scheduled ? (group ? null : text.scheduled) : match.status === "live" ? text.live : text.finished;
-  const dateTba = !(match.status !== "completed" && match.scheduled_at);
-  const courtTba = !match.court?.trim();
-  if (group) return <span>{status && <span>{status}</span>}{date && <span className={dateTba ? "is-tba" : undefined}>{date}</span>}{court && <small className={courtTba ? "is-tba" : undefined}>{court}</small>}</span>;
-  return <div className="match-meta">{date && <span className={dateTba ? "is-tba" : undefined}>{date}</span>}{court && <span className={courtTba ? "is-tba" : undefined}>{court}</span>}<strong>{status}</strong></div>;
+  const courtTba = !courtValue;
+  if (group) return <span>{status && <span>{status}</span>}{court && <small className={courtTba ? "is-tba" : undefined}>{court}</small>}</span>;
+  return <div className="match-meta">{court && <span className={courtTba ? "is-tba" : undefined}>{court}</span>}<strong>{status}</strong></div>;
 }
 
 function MatchCard({ match, pairMap, language }: { match: Match; pairMap: Map<string, Pair>; language: Language }) {

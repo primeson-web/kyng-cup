@@ -17,7 +17,8 @@ test('basement renders unknown slots until all groups finish, including localize
  const m={exports:{}};new Function('require','module','exports',built.outputFiles[0].text)(createRequire(import.meta.url),m,m.exports);
  for(const status of ['scheduled','live','completed']){
    const card=renderToStaticMarkup(createElement(m.exports.MatchDetails,{match:{status,scheduled_at:'2026-12-12T14:30:00Z',court:'C1'},language:'uk'}));
-   assert.equal(card.includes('15:30'),status!=='completed');
+   assert.equal(card.includes('15:30'),false); // exact start times are hidden on the public page
+   assert.match(card,/C1/);
    assert.doesNotMatch(card,/2026|гру/);
  }
  const props={language:'uk',groups:[{id:'g',code:'A',qualify_count:1}],members:[{group_id:'g',pair_id:'a'},{group_id:'g',pair_id:'b'},{group_id:'g',pair_id:'c'}],matches:[{group_id:'g',status:'scheduled'}],games:[{id:'final',round:1,position:1,pair_one_id:'a',pair_two_id:'b',pair_one_sets:[],pair_two_sets:[],status:'scheduled'}],pairMap:new Map([['a',{name:'Known Pair A'}],['b',{name:'Known Pair B'}]])};
