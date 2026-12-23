@@ -83,7 +83,7 @@ export default function Analytics() {
   useEffect(() => {
     // Authentication links may contain credentials. Never capture or transmit
     // callback URLs, even if analytics consent was granted earlier.
-    if (/\/(?:auth\/callback|profile)\/?$/.test(window.location.pathname)) return;
+    if (/\/(?:auth\/callback|profile|game)\/?$/.test(window.location.pathname)) return;
     captureAttribution();
     ensureGtag();
     window.gtag?.("consent", "default", { analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", wait_for_update: 500 });

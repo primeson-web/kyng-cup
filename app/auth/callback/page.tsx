@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { supabase, hasRecoveryRedirect, hasOAuthRedirect } from "@/lib/supabase";
 import { accountError, accountPassword, siteBasePath } from "@/lib/player-account";
 import { clearVerification, rememberVerification, takeOAuthExpectation } from "@/lib/player-security";
+import { takeRememberedGame } from "@/lib/kyng-games";
 import { useProfileLanguage } from "../../profile/profile-i18n";
 
 export default function AuthCallbackPage() {
@@ -52,7 +53,10 @@ export default function AuthCallbackPage() {
         location.replace(`${basePath}/profile/?view=settings`);
       } else if (intent === "recovery") {
         setRecovery(true); setStatus("Задайте новый пароль для своего аккаунта.");
-      } else location.replace(`${basePath}/profile/`);
+      } else {
+        const game = takeRememberedGame();
+        location.replace(game ? `${basePath}/game/?code=${game}` : `${basePath}/profile/`);
+      }
     }
     void finish().catch(cause => { if (intent === "link" || intent === "reauthenticate") clearVerification(); history.replaceState({}, "", `${basePath}/auth/callback/`); setError(accountError(cause)); setStatus("Не удалось завершить действие."); });
   }, [basePath]);

@@ -1021,7 +1021,7 @@ function AdminWorkspace() {
             <span className="admin-status" data-status={selected.status}>{t(tournamentStatusLabels[selected.status])}</span>
           </div>}
           {selected && <button className="admin-button is-primary admin-change-tournament" type="button" disabled={galleryBusy} onClick={() => selectTournament(null)}>{t("Change tournament")}</button>}
-          <div className="admin-top-actions">{organizerAccess && <a href="./guide/">{t("Guide")}</a>}<AdminLocale /><button type="button" disabled={galleryBusy} onClick={() => void supabase.auth.signOut()}>{t("Sign out")}</button></div>
+          <div className="admin-top-actions">{organizerAccess && <><a href="./games/">{t("Games")}</a><a href="./guide/">{t("Guide")}</a></>}<AdminLocale /><button type="button" disabled={galleryBusy} onClick={() => void supabase.auth.signOut()}>{t("Sign out")}</button></div>
         </div>
         {selected && <nav className="admin-workspace-tabs" aria-label={t("Tournament")}>
           {adminTabs.map(({ id, label }) => <button key={id} type="button" aria-pressed={tab === id}

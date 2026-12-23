@@ -14,6 +14,8 @@ import { acceptsRegistration, viennaDate } from "@/lib/tournament-schedule";
 import { formatTournamentDate, usePublicTournaments } from "../public-tournaments";
 import PlayerResults from "./player-results";
 import PlayerPartners from "./player-partners";
+import MyGames from "./my-games";
+import PlayerLevelCard from "./player-level";
 import PlayerCards from "./player-cards";
 import AuthPanel from "./auth-panel";
 import MyRegistrations from "./my-registrations";
@@ -23,7 +25,7 @@ import { usePlayerAccount } from "./use-player-account";
 
 type Credential = "email" | "password";
 
-type View = "profile" | "mine" | "settings" | "achievements" | "history" | "partners" | "cards" | "ranking";
+type View = "profile" | "games" | "mine" | "settings" | "achievements" | "history" | "partners" | "cards" | "ranking";
 
 function ProfileCompletion({ user, onSave }: { user: User; onSave: (profile: AccountProfile) => void }) {
   const { text: t } = useProfileLanguage();
@@ -175,13 +177,14 @@ function PlayerAccount({ user, profile, basePath, onSave, reload }: { user: User
     });
   }
   const displayPhoto = view === "settings" ? photo === null ? "" : photo instanceof Blob ? preview : source : source;
-  const title: Record<View, string> = { profile: "Профиль", mine: "Мои турниры", settings: "Настройки профиля", achievements: "Достижения", history: "История и матчи", partners: "Мои партнёры", cards: "Мои карточки", ranking: "Сезонный рейтинг" };
+  const title: Record<View, string> = { profile: "Профиль", mine: "Мои турниры", settings: "Настройки профиля", games: "Мои игры", achievements: "Достижения", history: "История и матчи", partners: "Мои партнёры", cards: "Мои карточки", ranking: "Сезонный рейтинг" };
   return <>
     {view !== "profile" && view !== "mine" && <button className="kv-back" type="button" disabled={busy} onClick={() => move("profile")}><ProfileIcon name="back" />{t("Назад")}</button>}
     <h1 ref={heading} tabIndex={-1}>{t(title[view])}</h1>
     {view === "profile" && <>
       <div className="kv-person"><span className="kv-avatar">{source ? <img src={source} alt={t("Фото игрока")} width="72" height="72" referrerPolicy="no-referrer" /> : initials}</span><div><strong>{profile.display_name}</strong><small>{user.email}</small></div></div>
-      <section className="kv-section">{([["history", t("История и матчи"), t("Результаты и статистика")], ["partners", t("Мои партнёры"), t("Совместные турниры и результаты")], ["achievements", t("Достижения"), t("Награды и прогресс")], ["cards", t("Мои карточки"), t("Результаты для публикации")], ["ranking", t("Сезонный рейтинг"), t("Место и очки по сезонам")]] as const).map(([id, label, detail]) => <button type="button" key={id} className="kv-row" onClick={() => move(id)}><span>{label}<small>{detail}</small></span><ProfileIcon name="next" /></button>)}</section>
+      <PlayerLevelCard />
+      <section className="kv-section">{([["games", t("Мои игры"), t("Записи, счёт и результаты игр KYNG")], ["history", t("История и матчи"), t("Результаты и статистика")], ["partners", t("Мои партнёры"), t("Совместные турниры и результаты")], ["achievements", t("Достижения"), t("Награды и прогресс")], ["cards", t("Мои карточки"), t("Результаты для публикации")], ["ranking", t("Сезонный рейтинг"), t("Место и очки по сезонам")]] as const).map(([id, label, detail]) => <button type="button" key={id} className="kv-row" onClick={() => move(id)}><span>{label}<small>{detail}</small></span><ProfileIcon name="next" /></button>)}</section>
       <section className="kv-section"><button type="button" className="kv-secondary" onClick={() => move("settings")}><ProfileIcon name="settings" />{t("Настройки профиля")}</button></section>
     </>}
     {view === "settings" && <>
@@ -225,6 +228,7 @@ function PlayerAccount({ user, profile, basePath, onSave, reload }: { user: User
     </>}
     {view === "mine" && <><section className="player-event-list kv-section" aria-label={t("Доступные турниры")}><h3>{t("Доступные турниры")}</h3>{loading ? <p role="status">{t("Загружаем турниры…")}</p> : tournamentError ? <p role="alert">{t("Не удалось загрузить турниры. ")}<a href={`${basePath}/upcoming-tournaments/`}>{t("Открыть календарь")}</a></p> : available.length === 0 ? <p className="kv-note">{t("Новая регистрация пока не открыта.")}</p> : available.map(item => <article className="kv-box" key={item.id}><span className="kv-badge">{item.registration_status === "waitlist" ? t("Лист ожидания") : t("Регистрация открыта")}</span><p className="kv-when">{formatTournamentDate(item, language, true)}</p><h2>{item.name}</h2><p className="kv-muted">{item.location || t("Место будет объявлено")}</p><a className="kv-primary player-register-link" href={`${basePath}/register/?tournament=${encodeURIComponent(item.slug)}&sport=${item.sport}`}>{t("Открыть форму заявки")}</a></article>)}</section><MyRegistrations userId={user.id} basePath={basePath} /></>}
     {(view === "history" || view === "achievements") && <PlayerResults key={view} userId={user.id} mode={view} />}
+    {view === "games" && <MyGames basePath={basePath} />}
     {view === "partners" && <PlayerPartners userId={user.id} />}
     {view === "ranking" && <SeasonRanking />}
     {view === "cards" && <PlayerCards userId={user.id} name={profile.display_name} photo={source} />}
