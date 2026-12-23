@@ -22,7 +22,7 @@ function lifecycle() {
     frame() {},
     scene: { traverse() {} },
     seam: { dispose() {} }, ink: { dispose() {} }, nz: { dispose() {} }, R: { dispose() {} },
-    faceMap: { dispose() {} }, gripMap: { dispose() {} }, env: { dispose() {} },
+    faceMap: { dispose() {} }, gritMap: { dispose() {} }, gripMap: { dispose() {} }, env: { dispose() {} },
     setClock(value) { frameClock = value; },
   });
   const start = html.indexOf("let visible=false,raf=0,disposed=false;");

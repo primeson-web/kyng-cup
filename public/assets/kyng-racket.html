@@ -32,69 +32,107 @@ const key=new T.DirectionalLight(0xfff4e2,2.1);key.position.set(-3,4,4.5);key.ca
 key.shadow.mapSize.set(1024,1024);key.shadow.radius=5;key.shadow.bias=-.0015;key.shadow.normalBias=.02;
 Object.assign(key.shadow.camera,{left:-1.8,right:1.8,top:1.8,bottom:-1.8,near:1,far:12});scene.add(key);
 const rim=new T.DirectionalLight(0xd9ffe9,1.5);rim.position.set(4,1.5,-3.5);scene.add(rim);
+const fill=new T.DirectionalLight(0xfff1df,.5);fill.position.set(3.5,.5,4);scene.add(fill);
 
 // Racket. One unit is half of the head width, y up, z towards the viewer.
 const racket=new T.Group(),model=new T.Group();racket.add(model);scene.add(racket);
-const LOGO={y:.2,w:.71,h:.33};
-function outline(){const s=new T.Shape();s.moveTo(0,1.1);
- s.bezierCurveTo(.58,1.1,1,.66,1,.08);s.bezierCurveTo(1,-.5,.52,-.86,.31,-1.26);s.bezierCurveTo(.23,-1.4,.165,-1.46,.165,-1.6);
- s.lineTo(-.165,-1.6);s.bezierCurveTo(-.165,-1.46,-.23,-1.4,-.31,-1.26);s.bezierCurveTo(-.52,-.86,-1,-.5,-1,.08);s.bezierCurveTo(-1,.66,-.58,1.1,0,1.1);return s;}
-function faceLine(P,k){const p=new P(),f=(x,y)=>[x*k,(y-.08)*k+.08];const c=(...a)=>p.bezierCurveTo(...f(a[0],a[1]),...f(a[2],a[3]),...f(a[4],a[5]));
- p.moveTo(...f(0,.985));c(.52,.985,.885,.6,.885,.08);c(.885,-.4,.46,-.84,0,-.84);c(-.46,-.84,-.885,-.4,-.885,.08);c(-.885,.6,-.52,.985,0,.985);return p;}
+const RIM='#174232',PAINT={x:1.05,y:1.7,u:720}; // face artwork: 720 px per unit, origin at the racket's bottom left
+const path=(P,pts)=>{const p=new P();p.moveTo(pts[0].x,pts[0].y);for(const q of pts.slice(1))p.lineTo(q.x,q.y);p.closePath();return p;};
+const mirror=half=>half.concat(half.slice(1,-1).reverse().map(q=>new T.Vector2(-q.x,q.y))); // right half, top to bottom
+function curve(k,start,...c){const p=new T.Path();p.moveTo(...start);for(const b of c)b.length===6?p.bezierCurveTo(...b):p.lineTo(...b);
+ const out=[];for(const q of p.getPoints(k))if(!out.length||out[out.length-1].distanceTo(q)>1e-4)out.push(q);return out;}
+const seg=small?26:44;
+const body=curve(seg,[0,1.1],[.58,1.1,1,.66,1,.08],[1,-.5,.52,-.86,.31,-1.26],[.23,-1.4,.165,-1.46,.165,-1.6],[0,-1.6]);
+const faceHalf=curve(seg,[0,1.005],[.525,1.005,.905,.605,.905,.08],[.905,-.36,.56,-.66,.40,-.86],[.33,-.945,.12,-.965,0,-.965]);
+const face=mirror(faceHalf),inner=face.map(q=>new T.Vector2(q.x*.94,(q.y-.02)*.94+.02));
+const inside=(x,y,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(a.y>y!==b.y>y&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)c=!c;}return c;};
 function smooth(g,limit){ // ExtrudeGeometry is faceted: average normals across shallow edges
  const p=g.attributes.position,n=g.attributes.normal,map=new Map(),out=new Float32Array(n.count*3),a=new T.Vector3(),b=new T.Vector3(),sum=new T.Vector3();
  for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*1e4)).join();map.has(k)?map.get(k).push(i):map.set(k,[i]);}
- for(const ids of map.values())for(const i of ids){a.fromBufferAttribute(n,i);sum.set(0,0,0);
+ for(const ids of map.values())for(const i of ids){a.fromBufferAttribute(n,i);if(Math.abs(a.z)>.999){a.toArray(out,i*3);continue;}sum.set(0,0,0); // flat faces stay flat
   for(const j of ids){b.fromBufferAttribute(n,j);if(a.dot(b)>limit)sum.add(b);}sum.normalize().toArray(out,i*3);}
  g.setAttribute('normal',new T.BufferAttribute(out,3));return g;}
-const frame3=outline();frame3.holes.push(faceLine(T.Path,1));
-const vee=new T.Path();vee.moveTo(-.25,-1.0);vee.quadraticCurveTo(0,-1.07,.25,-1.0);vee.quadraticCurveTo(.31,-.99,.275,-1.06);
-vee.lineTo(.09,-1.36);vee.quadraticCurveTo(0,-1.46,-.09,-1.36);vee.lineTo(-.275,-1.06);vee.quadraticCurveTo(-.31,-.99,-.25,-1.0);frame3.holes.push(vee);
-const seg=small?22:36;
-const frameGeo=smooth(new T.ExtrudeGeometry(frame3,{depth:.17,curveSegments:seg,bevelEnabled:true,bevelThickness:.065,bevelSize:.05,bevelOffset:-.05,bevelSegments:6}),.8);
-frameGeo.translate(0,0,-.085);
-const plate=faceLine(T.Shape,1.03),pitch=.178;
-for(let r=-7;r<=7;r++)for(let c=-7;c<=7;c++){const x=(c+(r&1?.5:0))*pitch,y=.08+r*pitch*.866;
- if((x/.75)**2+((y-.08)/.79)**2>1||Math.abs(x)<LOGO.w&&Math.abs(y-LOGO.y)<LOGO.h)continue;
- const h=new T.Path();h.absarc(x,y,.042,0,Math.PI*2,true);plate.holes.push(h);}
-const plateGeo=new T.ExtrudeGeometry(plate,{depth:.2,curveSegments:small?10:16,bevelEnabled:true,bevelThickness:.008,bevelSize:.01,bevelOffset:-.01,bevelSegments:2});
-plateGeo.translate(0,0,-.1);
-{const p=plateGeo.attributes.position,uv=plateGeo.attributes.uv,n=plateGeo.attributes.normal; // both faces read left to right
- for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)*(n.getZ(i)<0?-1:1)+1)/2,(p.getY(i)+.92)/2);}
+function paintUV(g){const p=g.attributes.position,uv=g.attributes.uv,n=g.attributes.normal; // both faces read left to right
+ for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)*(n.getZ(i)<0?-1:1)+PAINT.x)/(2*PAINT.x),(p.getY(i)+PAINT.y)/2.85);return g;}
+const extrude=(shape,z,bt,bs,n)=>{const g=new T.ExtrudeGeometry(shape,{depth:z*2-bt*2,curveSegments:small?12:20,bevelEnabled:true,bevelThickness:bt,bevelSize:bs,bevelOffset:-bs,bevelSegments:n});
+ g.translate(0,0,bt-z);return smooth(g,.8);};
 
-const art=document.createElement('canvas');art.width=art.height=1024;
+// Tubular frame with an open throat; the moulded face sits flush in it
+const frameShape=path(T.Shape,mirror(body));frameShape.holes.push(path(T.Path,inner));
+const vee=new T.Path();vee.moveTo(-.2,-1.105);vee.quadraticCurveTo(0,-1.15,.2,-1.105);vee.quadraticCurveTo(.245,-1.1,.22,-1.15);
+vee.lineTo(.075,-1.37);vee.quadraticCurveTo(0,-1.45,-.075,-1.37);vee.lineTo(-.22,-1.15);vee.quadraticCurveTo(-.245,-1.1,-.2,-1.105);frameShape.holes.push(vee);
+const frameGeo=paintUV(extrude(frameShape,.15,.07,.052,small?6:9));
+const plate=path(T.Shape,face),pitch=.162,safe=face.map(q=>new T.Vector2(q.x*.858,(q.y-.02)*.858+.02));
+for(let r=-9;r<=9;r++)for(let c=-7;c<=7;c++){const x=(c+(r&1?.5:0))*pitch,y=.03+r*pitch*.866;
+ if(!inside(x,y,safe)||y<-.74||Math.abs(x)<.72&&y>.08&&y<.52||Math.abs(x)<.38&&y>-.2&&y<.1)continue;
+ const h=new T.Path();h.absarc(x,y,.036,0,Math.PI*2,true);plate.holes.push(h);}
+const plateGeo=paintUV(extrude(plate,.151,.012,.012,2));
+
+const art=document.createElement('canvas');art.width=1512;art.height=2052;
 const faceMap=new T.CanvasTexture(art);faceMap.encoding=T.sRGBEncoding;faceMap.anisotropy=8;
-function draw(){const g=art.getContext('2d'),U=512,Y=y=>1024-(y+.92)*U;
- const gr=g.createLinearGradient(0,0,700,1024);gr.addColorStop(0,'#2f7a5b');gr.addColorStop(.55,'#1d5540');gr.addColorStop(1,'#123a2c');
- g.fillStyle=gr;g.fillRect(0,0,1024,1024);
- for(let y=0;y<128;y++)for(let x=0;x<128;x++){const k=(x+y)%4<2;g.fillStyle=k?'rgba(255,255,255,.035)':'rgba(0,0,0,.10)';g.fillRect(x*8,y*8,8,8);} // carbon twill
- g.strokeStyle='#d78f6b';g.lineWidth=5;g.beginPath();g.ellipse(512,Y(.075),.825*U,.85*U,0,0,7);g.stroke();
- g.fillStyle='#f4f1eb';g.textBaseline='alphabetic';
- const font=px=>'500 '+px+'px Lora, Georgia, serif',width=(t,px)=>{g.font=font(px);return [...t].reduce((p,ch)=>p+g.measureText(ch).width,0)+.09*px*(t.length-1);};
- const line=(t,px,y)=>{let x=512-width(t,px)/2;g.font=font(px);for(const ch of t){g.fillText(ch,x,y);x+=g.measureText(ch).width+.09*px;}};
- const px=200*1.26*U/width('KYNG',200);line('KYNG',px,Y(.17));line('CUP',px*.6,Y(-.09));faceMap.needsUpdate=true;}
+function draw(){const g=art.getContext('2d'),U=PAINT.u,X=x=>(x+PAINT.x)*U,Y=y=>2052-(y+PAINT.y)*U;
+ const trace=pts=>{g.beginPath();pts.forEach((q,i)=>g[i?'lineTo':'moveTo'](X(q.x),Y(q.y)));g.closePath();};
+ g.fillStyle=RIM;g.fillRect(0,0,1512,2052);
+ g.save();trace(face);g.clip();
+ const gr=g.createLinearGradient(X(-.7),Y(1),X(.5),Y(-.95));gr.addColorStop(0,'#1f5c45');gr.addColorStop(.5,'#154535');gr.addColorStop(1,'#0a241b');
+ g.fillStyle=gr;g.fillRect(0,0,1512,2052);
+ // 2x2 carbon twill: every tow is a small lit cylinder
+ const tow=document.createElement('canvas');tow.width=tow.height=48;const w=tow.getContext('2d');
+ for(let y=0;y<4;y++)for(let x=0;x<4;x++){const warp=(x+y)%4<2,k=w.createLinearGradient(x*12,y*12,x*12+(warp?12:0),y*12+(warp?0:12));
+  const c=warp?'255,255,255':'0,0,0',m=warp?.10:.22;k.addColorStop(0,`rgba(${c},0)`);k.addColorStop(.5,`rgba(${c},${m})`);k.addColorStop(1,`rgba(${c},0)`);w.fillStyle=k;w.fillRect(x*12,y*12,12,12);}
+ g.fillStyle=g.createPattern(tow,'repeat');g.fillRect(0,0,1512,2052);
+ // One sweeping cut of darker carbon with a clay edge
+ g.beginPath();g.moveTo(X(-1),Y(-.28));g.bezierCurveTo(X(-.35),Y(-.30),X(.45),Y(-.42),X(1),Y(.12));g.lineTo(X(1),Y(-1.1));g.lineTo(X(-1),Y(-1.1));g.closePath();
+ g.fillStyle='rgba(4,20,15,.5)';g.fill();
+ g.beginPath();g.moveTo(X(-1),Y(-.28));g.bezierCurveTo(X(-.35),Y(-.30),X(.45),Y(-.42),X(1),Y(.12));g.lineWidth=9;g.strokeStyle='#c9683c';g.stroke();
+ g.restore();trace(face);g.lineWidth=7;g.strokeStyle='#0a211a';g.stroke();
+ g.textBaseline='alphabetic';g.fillStyle='#f4f1eb';
+ const font=px=>'500 '+px+'px Lora, Georgia, serif',width=(t,px,sp)=>{g.font=font(px);return [...t].reduce((p,ch)=>p+g.measureText(ch).width,0)+sp*px*(t.length-1);};
+ const line=(t,px,y,sp=.09)=>{let x=X(0)-width(t,px,sp)/2;g.font=font(px);for(const ch of t){g.fillText(ch,x,Y(y));x+=g.measureText(ch).width+sp*px;}};
+ const px=200*1.28*U/width('KYNG',200,.09);line('KYNG',px,.16);line('CUP',px*.56,-.09);
+ g.fillStyle='#e6b294';line('VIENNA',44,-.875,.3);faceMap.needsUpdate=true;}
 draw();if(document.fonts)document.fonts.load('500 100px Lora').then(draw,()=>{});
 
-const gripArt=document.createElement('canvas');gripArt.width=gripArt.height=128;
-{const g=gripArt.getContext('2d');const im=g.createImageData(128,128);
- for(let y=0;y<128;y++)for(let x=0;x<128;x++){const e=Math.abs(((y+x*.5)%64)-32)/32,v=(e>.88?40+(1-e)*1100:172)+((x%8<2&&y%8<2)?-46:0),i=(y*128+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
- g.putImageData(im,0,0);}
-const gripMap=new T.CanvasTexture(gripArt);gripMap.wrapS=gripMap.wrapT=T.RepeatWrapping;gripMap.repeat.set(2,4);
+// Matt 3D grit on the face, leather grain on the grip
+function grain(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4;im.data[k]=im.data[k+1]=im.data[k+2]=fn(x,y);im.data[k+3]=255;}g.putImageData(im,0,0);
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
+const gritMap=grain(256,256,()=>90+rnd()*165);gritMap.repeat.set(9,12);
+const gripMap=grain(128,128,(x,y)=>{const dx=(x%16)-8,dy=((y+(x>>4&1)*8)%16)-8;return dx*dx+dy*dy<5?70:205+rnd()*50;});gripMap.repeat.set(5,14);
 
 const std=o=>{const m=new T.MeshPhysicalMaterial(Object.assign({envMapIntensity:.5},o));m.color.convertSRGBToLinear();return m;};
-const faceMat=std({map:faceMap,roughness:.5,metalness:0,clearcoat:.35,clearcoatRoughness:.35,envMapIntensity:.28});
-const wallMat=std({color:0x0b1f18,roughness:.7});
-const frameMat=std({color:0x1f5a43,roughness:.34,metalness:.2,clearcoat:1,clearcoatRoughness:.1});
-const clay=std({color:0xad522d,roughness:.45,clearcoat:.4});
-const gripMat=std({color:0xe9e2d3,roughness:.85,bumpMap:gripMap,bumpScale:.012,map:gripMap});
-const black=std({color:0x14352a,roughness:.6});
-const put=(g,m,y=0)=>{const o=new T.Mesh(g,m);o.position.y=y;o.castShadow=o.receiveShadow=true;model.add(o);return o;};
-put(frameGeo,frameMat);put(plateGeo,[faceMat,wallMat]);
-const flat=o=>{o.scale.z=.84;return o;};
-flat(put(new T.CylinderGeometry(.176,.170,.92,48,1),gripMat,-2.02));
-flat(put(new T.CylinderGeometry(.186,.186,.07,48),clay,-1.56));
-flat(put(new T.CylinderGeometry(.178,.205,.09,48),black,-2.52));
-flat(put(new T.CylinderGeometry(.205,.19,.035,48),black,-2.58));
+const faceMat=std({map:faceMap,roughness:.55,bumpMap:gritMap,bumpScale:.0005,clearcoat:.12,clearcoatRoughness:.45,specularIntensity:.45,envMapIntensity:.2});
+const wallMat=std({color:0x0a1d17,roughness:.8,envMapIntensity:.2});
+const rimMat=std({map:faceMap,roughness:.4,clearcoat:.4,clearcoatRoughness:.25,specularIntensity:.6,envMapIntensity:.3});
+const sideMat=std({color:+('0x'+RIM.slice(1)),roughness:.32,clearcoat:1,clearcoatRoughness:.08});
+const clay=std({color:0xc05f34,roughness:.4,clearcoat:.5});
+const rubber=std({color:0x0a1a14,roughness:.6,envMapIntensity:.25});
+const gripMat=std({color:0xf1ebde,roughness:.82,map:gripMap,bumpMap:gripMap,bumpScale:.004,envMapIntensity:.35});
+const put=(g,m)=>{const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;model.add(o);return o;};
+put(frameGeo,[rimMat,sideMat]);put(plateGeo,[faceMat,wallMat]);
+
+// Strips that follow the outer edge: bumper over the head, clay line down both sides
+function strip(lo,hi,out,z,m,side){const pts=body.filter(q=>q.y>=lo&&q.y<=hi).map(q=>q.clone().setX(q.x*side)),full=side?pts:body.filter(q=>q.y>=lo).reverse().map(q=>new T.Vector2(-q.x,q.y)).concat(body.filter(q=>q.y>=lo).slice(1));
+ const off=(k)=>full.map((q,i)=>{const a=full[Math.max(0,i-1)],b=full[Math.min(full.length-1,i+1)],d=b.clone().sub(a).normalize(),n=new T.Vector2(d.y,-d.x);
+  if(n.dot(new T.Vector2(q.x,q.y+.1))<0)n.negate();const e=Math.min(1,Math.min(i,full.length-1-i)/4);return q.clone().addScaledVector(n,k>0?k*(.15+.85*e):k);});
+ put(extrude(path(T.Shape,off(out).concat(off(-.05).reverse())),z,Math.min(.018,z*.45),.012,3),m);}
+strip(.5,2,.034,.098,rubber,0);
+strip(-1.2,.47,.007,.02,clay,1);strip(-1.2,.47,.007,.02,clay,-1);
+
+// Handle: rounded-octagon sections lofted along y
+function loft(rows,m,wrap){const S=small?40:64,pos=[],uv=[],ix=[],y0=rows[0][0],y1=rows[rows.length-1][0];
+ rows.forEach(([y,rx,rz],r)=>{for(let k=0;k<=S;k++){const a=k/S*Math.PI*2,c=Math.cos(a),s=Math.sin(a),e=2/2.7;
+  let q=1;if(wrap){const f=(y*wrap+k/S)%1,h=f<0?f+1:f;q=1+.05*(h<.12?h/.12:1-(h-.12)/.88*.8)-.03;} // overlapping tape turns
+  pos.push(Math.sign(c)*Math.abs(c)**e*rx*q,y,Math.sign(s)*Math.abs(s)**e*rz*q);uv.push(k/S,(y-y0)/(y1-y0));
+  if(r&&k<S){const i=r*(S+1)+k,j=i-S-1;ix.push(j,i,j+1,i,i+1,j+1);}}});
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+ const n=g.attributes.normal,v=new T.Vector3(),u=new T.Vector3();for(let r=0;r<rows.length;r++){const i=r*(S+1),j=i+S;v.fromBufferAttribute(n,i).add(u.fromBufferAttribute(n,j)).normalize();n.setXYZ(i,v.x,v.y,v.z);n.setXYZ(j,v.x,v.y,v.z);}
+ return put(g,m);}
+const tape=[];for(let i=0,n=small?140:220;i<=n;i++)tape.push([-2.46+i/n*.86,.168,.148]);
+loft(tape,gripMat,8.5);
+loft([[-1.665,.170,.150],[-1.66,.186,.168],[-1.645,.192,.174],[-1.56,.196,.180],[-1.50,.190,.172],[-1.485,.180,.160],[-1.48,.12,.10]],rubber);
+loft([[-1.70,.168,.148],[-1.697,.180,.161],[-1.665,.180,.161],[-1.662,.168,.148]],clay);
+loft([[-2.625,.0001,.0001],[-2.625,.12,.10],[-2.618,.175,.152],[-2.60,.200,.178],[-2.57,.210,.188],[-2.535,.206,.184],[-2.48,.186,.165],[-2.43,.176,.156],[-2.425,.165,.145]],rubber);
 model.position.y=.66; // the ring turns around the middle of the racket
 
 // Balls: felt shells on instanced spheres, real size next to the racket
@@ -200,7 +238,7 @@ addEventListener('pagehide',e=>{
  visible=false;sync();
  if(e.persisted)return;
  disposed=true;scene.traverse(o=>{o.geometry?.dispose();if(o.material)[].concat(o.material).forEach(m=>m.dispose());});
- for(const x of [seam,nz,faceMap,gripMap,env,R])x.dispose();
+ for(const x of [seam,nz,faceMap,gripMap,gritMap,env,R])x.dispose();
 });
 parent.postMessage({type:'kyng-ball-ready'},location.origin);
 }catch(e){console.error(e);document.getElementById('fail').hidden=false;}
