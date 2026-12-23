@@ -62,7 +62,7 @@ export default function SiteHeader() {
   const { language, t } = useLanguage();
   const basePath = siteBasePath(pathname);
   const path = pathname.slice(basePath.length).replace(/\/+$/, "") || "/";
-  if (path === "/profile" || path === "/auth/callback") return null;
+  if (path === "/profile" || path === "/game" || path === "/auth/callback") return null;
   const links = [
     { path: "/", label: t("home"), visible: true },
     { path: "/tennis", label: t("tennis"), visible: isSportVisible("tennis") },

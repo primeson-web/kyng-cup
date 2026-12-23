@@ -68,3 +68,7 @@ photo and share the image through the device share sheet or download it. Main dr
 and consolation results remain separate; no sample result or fixed placement is used.
 Tennis remains supported by the shared logic and hidden through `lib/sports.ts`.
 Partner invitations remain future work.
+
+[KYNG games](docs/kyng-games.md) are short sessions that players join by link at
+`/game/?code=…`. Organisers run them at `/admin/games/`; scores and the playing level
+appear in the player profile.

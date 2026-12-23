@@ -248,3 +248,20 @@
   .player-account .kv-body:has(.kv-person), .player-auth { animation:account-appear .16s ease-out; }
   @keyframes account-appear { from { opacity:.7; } to { opacity:1; } }
 }
+
+.player-account .player-level { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.player-account .player-level>div { min-width:0; display:grid; gap:3px; }
+.player-account .player-level strong { font:400 24px/1.2 Georgia,serif; }
+.player-account .player-level small { color:var(--sub); font-size:13px; }
+.player-account .player-level a { color:var(--forest); font-size:13px; text-decoration:underline; text-underline-offset:3px; padding:6px 0; }
+.player-account .player-level .kv-secondary { width:auto; min-height:44px; flex-shrink:0; }
+.player-account .kv-body .player-level-title { margin:0; }
+.player-account .kv-fields .kv-option { display:flex; }
+.player-account .kv-fields .kv-option input { width:20px; min-height:20px; padding:0; }
+.player-account .kv-body .player-game-title { margin-top:14px; }
+.player-account .player-game-link { text-decoration:none; margin-top:14px; }
+.player-account .player-game-roster { list-style:decimal inside; padding:0; margin:10px 0 0; }
+.player-account .player-game-roster li { padding:11px 0; border-bottom:1px solid var(--line); }
+.player-account .player-game-roster li[aria-current] { color:var(--forest); font-weight:600; }
+.player-account .player-game-roster small { margin-left:8px; color:var(--sub); font-weight:400; }
+.player-account .kv-body .kv-note + .kv-secondary { margin-top:14px; }

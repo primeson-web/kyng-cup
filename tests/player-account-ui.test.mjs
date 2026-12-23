@@ -36,7 +36,7 @@ const client = {
       user = null; listener?.("SIGNED_OUT", null); return { error: null };
     },
   },
-  async rpc(name, args) { if (name === "get_my_match_history") { assert.equal(args, undefined); return { data: matchRows, error: matchFailure }; } assert.equal(name, "redeem_registration_claim_code"); assert.equal(args.p_code, "a".repeat(64)); if (claimFailure) return { data: null, error: claimFailure }; registrationRows[0].submitted_by = first.id; return { data: registrationRows[0].id, error: null }; },
+  async rpc(name, args) { if (name === "get_my_level") return { data: null, error: null }; if (name === "get_my_match_history") { assert.equal(args, undefined); return { data: matchRows, error: matchFailure }; } assert.equal(name, "redeem_registration_claim_code"); assert.equal(args.p_code, "a".repeat(64)); if (claimFailure) return { data: null, error: claimFailure }; registrationRows[0].submitted_by = first.id; return { data: registrationRows[0].id, error: null }; },
   from(table) {
     if (table === "tournament_registrations") { let ownerFilter = null, partnerFilter = null; return { select() { return this; }, eq(column, value) { if (column === "submitted_by") ownerFilter = value; return this; }, or(expression) { const match = /^submitted_by\.eq\.([^,]+),partner_user_id\.eq\.(.+)$/.exec(expression); assert.ok(match, `Owner filter required: ${expression}`); ownerFilter = match[1]; partnerFilter = match[2]; return this; }, async order() { return { data: registrationRows.filter(item => ownerFilter === null || item.submitted_by === ownerFilter || item.partner_user_id === partnerFilter), error: registrationFailure }; } }; }
     const filters = {}; let patch, inserted;
