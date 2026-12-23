@@ -42,7 +42,7 @@ export default function HomeBall({ basePath }: { basePath: string }) {
   }, []);
 
   return <div className="home-ball-stage" ref={container}>
-    <iframe ref={iframe} src={`${basePath}/assets/kyng-ball.html`}
-      title="Interactive KYNG CUP ball" tabIndex={-1} />
+    <iframe ref={iframe} src={`${basePath}/assets/kyng-racket.html`}
+      title="Interactive KYNG CUP racket" tabIndex={-1} />
   </div>;
 }
