@@ -48,8 +48,8 @@ draw();if(document.fonts)document.fonts.load('500 100px Lora').then(draw,()=>{})
 const nd=new Uint8Array(64*64*64);for(let i=0,q=12345;i<nd.length;i++){q^=q<<13;q^=q>>>17;q^=q<<5;nd[i]=q&255;}
 const nz=new T.Data3DTexture(nd,64,64,64);nz.format=T.RedFormat;nz.magFilter=nz.minFilter=T.LinearFilter;
 nz.wrapS=nz.wrapT=nz.wrapR=T.RepeatWrapping;nz.unpackAlignment=1;nz.needsUpdate=true;
-const bend={value:new T.Vector3()};
-const uni={uN:{value:nz},uBend:bend,uSeam:{value:seam},uInk:{value:ink},uC:{value:best.c},uR:{value:best.r},uU:{value:best.u},uS:{value:best.s}};
+const bend={value:new T.Vector3()},ringN={value:new T.Vector3(0,1,0)};
+const uni={uN:{value:nz},uBend:bend,uSeam:{value:seam},uInk:{value:ink},uC:{value:best.c},uR:{value:best.r},uU:{value:best.u},uS:{value:best.s},uRing:ringN};
 
 const common=`
 uniform sampler2D uInk;uniform vec3 uC,uR,uU;uniform float uS;
@@ -69,6 +69,10 @@ vec3 shade(vec3 alb,vec3 n,vec3 v,float h){
  c+=alb*vec3(1.5,1.45,1.2)*fres*clamp(dot(n,B)+.45,0.,1.)*(.35+h);
  c+=vec3(.08,.22,.2)*fres*clamp(dot(n,B2)+.3,0.,1.)*(.3+h*.6);
  return c;}
+uniform vec3 uRing;
+float band(float r){return smoothstep(1.42,1.47,r)*(1.-smoothstep(1.98,2.06,r))*(1.-.85*smoothstep(1.735,1.75,r)*(1.-smoothstep(1.785,1.80,r)));}
+float ringShade(vec3 p){vec3 K=normalize(vec3(-.55,.7,.55));float t=-dot(p,uRing)/dot(K,uRing);
+ return t<0.?1.:1.-.5*band(length(p+K*t));}
 vec3 out_(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
 
 const bg=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthWrite:false,depthTest:false,
@@ -108,7 +112,7 @@ for(let s=0;s<=SH;s++){
   float e=smoothstep(.0,.04,sd);rc*=mix(1.05,.75,e);
   float im=inkM(d+(vec3(noise(d*120.),noise(d*120.+5.),noise(d*120.+9.))-.5)*.0018);
   vec3 col=mix(mix(felt*(.7+.6*weave),vec3(.006,.022,.016)*(.7+.6*weave),im),rc,rubber);
-  vec3 c=shade(col,n,v,mix(.15,.75,rubber));
+  vec3 c=shade(col,n,v,mix(.15,.75,rubber))*ringShade(n);
   c+=rubber*vec3(.09)*pow(max(dot(reflect(-v,n),normalize(vec3(-.55,.7,.55))),0.),14.);
   gl_FragColor=vec4(out_(c),1.);return;}
  if(rubber>.5)discard;
@@ -125,7 +129,7 @@ for(let s=0;s<=SH;s++){
  col=mix(col,vec3(.80,.88,.30),smoothstep(.55,1.,uH)*.5);
  float im=inkM(d+warp*.001*uH);
  col=mix(col,vec3(.007,.026,.019)*(.7+.8*noise(p2*.5)),im*(.97-.12*uH));
- vec3 lit=shade(col,n,v,uH);lit*=mix(1.,.55,im);
+ vec3 lit=shade(col,n,v,uH);lit*=mix(1.,.55,im)*ringShade(n);
  gl_FragColor=vec4(out_(lit),al);}`});
  const mesh=new T.Mesh(geo,m);mesh.renderOrder=s;ball.add(mesh);
 }
@@ -148,12 +152,12 @@ const fg=new T.BufferGeometry();
 fg.setAttribute('position',new T.Float32BufferAttribute(pos,3));
 fg.setAttribute('aT',new T.Float32BufferAttribute(att,2));
 fg.setAttribute('aR',new T.Float32BufferAttribute(root,3));
-const fibers=new T.LineSegments(fg,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uBend:bend},
+const fibers=new T.LineSegments(fg,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uBend:bend,uRing:ringN},
  vertexShader:`attribute vec2 aT;attribute vec3 aR;uniform vec3 uBend;varying vec2 vT;varying vec3 vN,vW;void main(){vT=aT;vN=normalize(mat3(modelMatrix)*aR);
  vec4 w=modelMatrix*vec4(position,1.);w.xyz+=uBend*aT.x*aT.x*(.05+.05*aT.y)*length(modelMatrix[0].xyz);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`varying vec2 vT;varying vec3 vN,vW;${light}void main(){vec3 v=normalize(cameraPosition-vW);
  vec3 col=mix(vec3(.55,.70,.04),vec3(.82,.90,.34),vT.y);
- gl_FragColor=vec4(out_(shade(col,normalize(vN),v,.55+.45*vT.x)),pow(1.-vT.x,.7)*.5);}`}));
+ gl_FragColor=vec4(out_(shade(col,normalize(vN),v,.55+.45*vT.x)*ringShade(normalize(vN))),pow(1.-vT.x,.7)*.5);}`}));
 fibers.renderOrder=SH+1;ball.add(fibers);
 
 const M=140,dp=new Float32Array(M*3),dv=[],dl=new Float32Array(M);let di=0;
@@ -165,10 +169,64 @@ const dust=new T.Points(dg,new T.ShaderMaterial({transparent:true,depthWrite:fal
  fragmentShader:`varying float l;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(.8,.9,.45,max(0.,.5-r)*l*.9);}`}));
 dust.renderOrder=SH+2;dust.frustumCulled=false;scene.add(dust);
 
-let halfH=1,halfW=1,base=1;
+// Planet ring: the far half is drawn before the felt, the near half after it.
+// Ring units are ball radii; band() above also casts the ring's shadow on the ball.
+const ring=new T.Group();scene.add(ring);
+const ringU={uRing:ringN,uAt:{value:new T.Vector3()},uBase:{value:1},uTime:{value:0},uPx:{value:1}};
+const ballShade=`uniform vec3 uAt;uniform float uBase;
+float ballShade(vec3 w){vec3 K=normalize(vec3(-.55,.7,.55)),p=(w-uAt)/uBase;float a=dot(p,K);
+ return a>0.?1.:mix(.1,1.,smoothstep(.9,1.12,length(p-K*a)));}`;
+const bandGeo=new T.RingGeometry(1.4,2.08,small?128:192,1);bandGeo.rotateX(-Math.PI/2);
+const GR=small?1500:3400,gp=new Float32Array(GR*3),gs=new Float32Array(GR*2);
+for(let i=0;i<GR;i++){let q;do q=1.44+rnd()*.6;while(q>1.735&&q<1.80&&rnd()<.9);
+ gp[i*3]=q;gp[i*3+1]=rnd()*6.2832;gp[i*3+2]=(rnd()-.5)*.022;gs[i*2]=Math.pow(rnd(),4);gs[i*2+1]=rnd();}
+const grainGeo=new T.BufferGeometry();grainGeo.setAttribute('position',new T.BufferAttribute(gp,3));
+grainGeo.setAttribute('aS',new T.BufferAttribute(gs,2));
+for(const near of [0,1]){
+ const half=near?'if(vW.z<uAt.z)discard;':'if(vW.z>=uAt.z)discard;',order=near?SH+3:-2;
+ const plane=new T.Mesh(bandGeo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:Object.assign({uN:uni.uN},ringU),
+  vertexShader:`varying vec3 vW;varying vec2 vP;void main(){vP=position.xz;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`varying vec3 vW;varying vec2 vP;uniform highp sampler3D uN;${light}${ballShade}
+  void main(){${half}float r=length(vP);
+  float g=texture(uN,vec3(r*1.1,.31,.5)).r*.6+texture(uN,vec3(r*.37,.77,.2)).r*.4;
+  vec3 c=mix(vec3(.62,.34,.13),vec3(1.05,.86,.50),smoothstep(1.45,1.95,r)*.55+g*.45);
+  gl_FragColor=vec4(out_(c*ballShade(vW)*.8),band(r)*(.16+.5*g*g));}`}));
+ const grains=new T.Points(grainGeo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:ringU,
+  vertexShader:`attribute vec2 aS;uniform float uTime,uPx;varying vec3 vW;varying float vT;
+  void main(){float a=position.y+uTime*.42/pow(position.x,1.5);vT=aS.y;
+  vec4 w=modelMatrix*vec4(cos(a)*position.x,position.z,-sin(a)*position.x,1.);vW=w.xyz;vec4 m=viewMatrix*w;
+  gl_PointSize=uPx*(1.1+2.6*aS.x)*7./-m.z;gl_Position=projectionMatrix*m;}`,
+  fragmentShader:`varying vec3 vW;varying float vT;${light}${ballShade}
+  void main(){${half}float r=length(gl_PointCoord-.5);
+  gl_FragColor=vec4(out_(mix(vec3(.55,.42,.22),vec3(.95,.95,.72),vT)*ballShade(vW)),smoothstep(.5,.25,r)*(.35+.6*vT));}`}));
+ plane.renderOrder=order;grains.renderOrder=order+.5;grains.frustumCulled=false;ring.add(plane,grains);
+}
+// Satellites: small balls. r = orbit, s = size, a = start angle, y = orbit tilt.
+const moonGeo=new T.SphereGeometry(1,40,28);
+const moons=[{r:1.77,s:.105,a:3.75,y:0},{r:2.03,s:.062,a:5.75,y:.05},{r:1.52,s:.045,a:1.1,y:-.04}].map(o=>{
+ const mesh=new T.Mesh(moonGeo,new T.ShaderMaterial({uniforms:Object.assign({},uni,ringU),
+  vertexShader:`varying vec3 vD,vN,vW;void main(){vD=position;vN=normalize(mat3(modelMatrix)*position);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`varying vec3 vD,vN,vW;${common}${light}${ballShade}
+  void main(){vec3 d=normalize(vD);float k=smoothstep(.05,.075,seamD(d));
+  vec3 c=mix(vec3(.80,.79,.68),mix(vec3(.42,.58,.01),vec3(.68,.80,.04),noise(d*16.)),k);
+  gl_FragColor=vec4(out_(shade(c,normalize(vN),normalize(cameraPosition-vW),.85)*ballShade(vW)),1.);}`}));
+ mesh.renderOrder=-3;mesh.scale.setScalar(o.s);ring.add(mesh);return Object.assign(o,{mesh});});
+let orbit=0,tiltX=.4,tiltZ=-.24;
+function turnRing(dt,tx,ty){
+ if(!still)orbit+=dt*(1+Math.min(6,Math.abs(spin.y))*.5);
+ const k=1-Math.exp(-dt*2.5);tiltX+=(.4-ty/halfH*.35-tiltX)*k;tiltZ+=(-.24-tx/halfW*.3-tiltZ)*k;
+ ring.position.copy(ball.position);ring.scale.setScalar(base);ring.rotation.set(tiltX,0,tiltZ,'ZXY');ring.updateMatrixWorld();
+ ringN.value.set(0,1,0).applyQuaternion(ring.quaternion);
+ ringU.uAt.value.copy(ball.position);ringU.uBase.value=base;ringU.uTime.value=orbit;ringU.uPx.value=ratio;
+ for(const o of moons){const a=o.a+orbit*.42/Math.pow(o.r,1.5);
+  o.mesh.position.set(Math.cos(a)*o.r,Math.sin(a)*o.y,-Math.sin(a)*o.r);o.mesh.rotation.set(.5,orbit*.6+o.a,.3);}
+}
+
+let halfH=1,halfW=1,base=1,swayX=.22;
 function size(){const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
  halfH=Math.tan(T.MathUtils.degToRad(13))*cam.position.z;halfW=halfH*cam.aspect;
- base=Math.min(halfH*.54,halfW*.72);bg.material.uniforms.uAsp.value=cam.aspect;dust.material.uniforms.uPx.value=R.getPixelRatio();}
+ base=Math.min(halfH*.52,halfW*.43);swayX=Math.min(.22,Math.max(.05,1-2.15*base/halfW)); // keep the ring in view
+ bg.material.uniforms.uAsp.value=cam.aspect;dust.material.uniforms.uPx.value=R.getPixelRatio();}
 addEventListener('resize',size);new ResizeObserver(size).observe(cv.parentElement);size();
 
 const target=new T.Vector2(),pt=new T.Vector2(),vel=new T.Vector2(),spin=new T.Vector2();
@@ -192,8 +250,8 @@ function frame(now){
   if(ms>22&&ratio>.75){ratio=Math.max(.75,ratio-.2);R.setPixelRatio(ratio);size();}}
  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
  const idle=now-seen>3000;
- if(idle)target.set(still?0:Math.sin(t*.45)*.18,still?0:Math.sin(t*.7)*.07);
- else target.set(pt.x*.22,pt.y*.16);
+ if(idle)target.set(still?0:Math.sin(t*.45)*swayX*.8,still?0:Math.sin(t*.7)*.07);
+ else target.set(pt.x*swayX,pt.y*.16);
  const tx=target.x*halfW,ty=target.y*halfH+halfH*.07;
  const ox=ball.position.x,oy=ball.position.y;
  vel.x+=((tx-ox)*22-vel.x*7.5)*dt;vel.y+=((ty-oy)*22-vel.y*7.5)*dt;
@@ -204,6 +262,7 @@ function frame(now){
  const damp=Math.exp(-dt*1.4);spin.multiplyScalar(damp);
  if(!drag&&now-touched>900){eu.set((still?0:Math.sin(t*.6)*.12)-ty/halfH*.35,(still?0:Math.sin(t*.43)*.3)+(tx/halfW)*.7,-.06);
   goal.setFromEuler(eu).multiply(home);ball.quaternion.slerp(goal,1-Math.exp(-dt*2.2));}
+ turnRing(dt,tx,ty);
  dq.copy(ball.quaternion).multiply(prevQ.invert());prevQ.copy(ball.quaternion);
  const turn=Math.hypot(dq.x,dq.y,dq.z)*2/Math.max(dt,.001);
  want.set(-vel.x*.32-(dq.y>0?1:-1)*Math.min(turn,6)*.06,-vel.y*.32-.12,0).clampLength(0,.9);
